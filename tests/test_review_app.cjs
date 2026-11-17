@@ -129,5 +129,5 @@ test('owner verifier checks returned example work against original PDF and snaps
   fs.writeFileSync(path.join(folder, 'sources.json'), JSON.stringify({ synthetic_only: true, records: [{ pdf_path: path.join(folder, 'example.pdf') }] }));
   const { spawnSync } = require('node:child_process');
   const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/check_annotation_work.cjs'), '--input', path.join(folder, 'work.json'), '--manifest', path.join(folder, 'sources.json'), '--test-fixture'], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr); assert(run.stdout.includes('Annotations: 1 Reviews: 1'));
+  assert.equal(run.status, 0, run.stderr); assert(run.stdout.includes('Human annotations: 1 Imported references: 0 Reviews: 1'));
 });
