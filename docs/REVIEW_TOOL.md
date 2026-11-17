@@ -1,50 +1,54 @@
-# Review kit, private handoff, and returned evidence
+# Annotation-first reference creation and extraction review
 
-## Scope
+## User workflow
 
-The review UI is a portable static browser application, not a hosted service. Public HTML/CSS/JavaScript and tests can be versioned. Invoice packages, source documents, manifests, aliases, notes, decisions, and execution evidence remain excluded from public tracking. Only synthetic invoice data is supported. It makes no API calls and stores no credentials, browser-local storage, analytics or cookies.
+The tester receives a standalone HTML app and original synthetic PDFs, not a technical evidence dashboard. The UI has two tasks: **Create Ground Truth** and **Compare Results**. The PDF stays visible beside the relevant form/table. The first form is blank: the tester reads seven fields and deliberately marks each as present, not shown or unreadable. A source-check attestation and tester alias are required. No previous workbook values or model answers are used to generate human references.
 
-The UI provides source PDF/text views, raw/refined/reviewed fields, source quotations, flags, search, filter, pagination, reviewer alias, decision note, source attestation, revisions and checkpoint exchange. Decisions distinguish value confirmation, correction, information hold, duplicate confirmation and duplicate clearing. No record is deleted, paid or automatically accepted into cloud storage. Effective human decisions are separate from model output and experimental Ground Truth match scores.
+After all loaded documents have saved annotations, extraction results can be imported. The comparison shows the original human entry, extracted value and normalized Same/Different/Needs-attention result for each field. Raw DI and LLM-refined results remain separate selectable sources. Reviewer identity/attestation is collected independently from the annotator. Notes are required for differences; no comparison is a payment approval or automatic workflow acceptance.
 
-## Build a kit
+The app retains original entries, normalized values, selected format, annotation revisions and review snapshots. Editing after model results become available is explicitly marked post-exposure; earlier references remain available. This improves traceability but cannot authenticate a reviewer or prove they had no prior knowledge outside the app. The existing project fixtures remain related/development data, not newly independent validation data.
 
-Create a private source manifest with `synthetic_only: true` and a `records` array. Each entry supplies `record_id`, `pdf_path`, `di_run` and `refinement_run`. Folders contain the saved response/request/refined/report files described by earlier experiments. Paths may point to read-only references; source bytes are never modified. The format supports any number of records within the documented limits, not only the initial fixtures.
+## Portable artifact and privacy
+
+`review-tool/index.html` is generated from the template, stylesheet and three source scripts by `scripts/build_review_html.py`. Its CSS and JavaScript are embedded with exact SHA-256 CSP authorizations. There are no required companion files, external fonts, runtime libraries, network calls or browser-local persistent storage. This addresses the observed version-1 failure where only unstyled HTML appeared and scripts did not run. A browser that disables JavaScript or does not support PDF viewing still needs a full-browser/Open-PDF fallback.
+
+The owner builds a private handoff from the existing synthetic source manifest:
 
 ```powershell
 python -B scripts/build_review_kit.py --manifest '<private-source-manifest>'
 ```
 
-The builder checks original PDF hashes against extraction reports, rechecks source-only requests/grounding, applies local validation/duplicate flags and copies only an explicit evidence whitelist. It never includes workbook expected values, original local paths, resource identities, API keys, tokens, private discussions or original experiment reports. A failed grounding check remains visible and prevents confirmation; it is not silently treated as verified.
+The private **annotation ZIP** contains only `Invoice Tester.html`, original PDFs in a flat `invoices/` folder, and instructions. Original PDF hashes are checked against extraction inputs; reference sources are never modified. PDF filenames in one handoff must be distinct; split colliding names into separate batches. The tool produces `extraction-results.private.json` separately and does not include it in the first annotation ZIP. The owner should withhold that file until annotation is done. Legacy whitelisted review-package JSON remains private for compatibility and can be imported at comparison time, never as reference answers.
 
-The ignored `private/review-kits/<package-id>/` folder contains a private JSON package, ZIP and hash manifest. The ZIP contains only the four app files, `review-package.private.json` and human instructions. No Python/Node runtime is required on the tester device. Source PDFs are embedded in the private JSON for portable viewing, which makes the JSON itself sensitive. Treat the ZIP and its extracted contents as private even though the app code is public.
+No existing expected workbook values, user-profile paths, credentials, subscription/tenant IDs, service URLs or contributor identities are copied into the handoff. The original PDF metadata remains intact because these are source documents; the archive is private even though the app code is public. Synthetic provenance is declared by the owner, not inferred automatically from file contents.
 
-The builder does not prove that a document is synthetic beyond the caller's declared provenance. Review provenance before packaging. A PDF must have a PDF signature and remain under 20 MB; packages are limited to 100 MB and 5,000 entries. Memory requirements scale with total PDF size; split large datasets into private batches. A 1,000-record pagination test does not establish 1,000 large-PDF performance on a phone.
+## Formats and matching
 
-## Tester procedure
+| File | Role |
+|---|---|
+| `invoice-tester-work.private.json` (`invoice-tester-workspace/2`) | Private resumable state: original PDFs, human inputs/history, imported extraction snapshots and review decisions |
+| `invoice-ground-truth.private.json` (`invoice-ground-truth/1`) | Authoritative reference export with PDF identity, raw/normalized values, explicit statuses and annotation history; never model input |
+| `invoice-ground-truth.private.csv` | Spreadsheet view of normalized references, original entries, statuses and provenance; client auto-formatting means JSON remains authoritative |
+| `extraction-results.private.json` (`invoice-extraction-results/1`) | Source PDF hash/filename plus whitelisted raw/refined predictions and optional review flags; no Ground Truth |
 
-1. Obtain the ZIP through an authorized private channel and extract it.
-2. Open `index.html`, then import `review-package.private.json`.
-3. Enter a pseudonymous tester alias. Select an invoice and inspect the original source document.
-4. Confirm unchanged complete values, enter sourced corrections, hold missing information, or record a duplicate finding. Notes and source-check attestation are required. Never invent absent fields merely to satisfy completeness.
-5. Download a checkpoint after decisions and before closing. Check that the file was saved. The app has no automatic persistent storage.
-6. To resume, open the same package and import the checkpoint. Return the checkpoint privately to the owner; do not post it to GitHub.
+Results join by SHA-256 plus original filename. A unique hash fallback is allowed for a renamed file, but ambiguous duplicate instances are rejected instead of guessed. Model results cannot be imported before all loaded documents have saved annotations. Work import verifies PDF hashes and stored normalization against raw entries. Importing results never fills or replaces human annotations. Reimports retain extraction snapshots, and review events link the exact annotation and extraction versions.
 
-A confirmation/correction requires all seven fields and valid dates/decimal totals. UI amount entry permits up to eight decimal places and 24 digits for deterministic BigInt arithmetic; the current fixtures use ordinary two-decimal amounts. This UI input bound is not a new invoice accounting rule. Missing fields can still be held. Duplicate clearing records a finding but leaves values pending until the owner reconciles the package; it does not erase other flags.
+Current work handoff is single-device/sequential file exchange. There is no automatic multi-tester merge for version-2 work files, no server-side access control, no signed identity or trusted clock. Keep separate files from concurrent testers and reconcile them deliberately. Legacy `invoice-review-decisions/1` exports are verified by the old checker and cannot be opened as version-2 workspaces.
 
-No actual review decisions were generated when building the initial five-invoice package. Automatic tests create invented decisions only for invented fixtures; they are not tester evidence for the project invoices.
-
-## Checkpoints and owner verification
-
-Each event stores an ID, record ID, previous event ID, reviewer alias, device-reported timestamp, decision, note, source attestation and complete reviewed field snapshot. Original package values are immutable. Exports bind to both package ID and SHA-256 of the exact package file. Reformatting/rebuilding a package changes its hash; keep the original file when resuming. Nonconflicting histories can merge; conflicting branches are rejected and must be retained for manual reconciliation. There is no cross-device synchronization or central locking.
+## Owner verification and pipeline boundary
 
 ```powershell
-node scripts/check_review_decisions.cjs --package '<original-private-package-json>' --decisions '<returned-private-checkpoint-json>'
+node scripts/check_annotation_work.cjs --input '<returned-work-or-annotation-json>' --manifest '<private-source-manifest>'
 ```
 
-The verifier checks the file binding, source PDF hashes, event rules and history. It stores an unchanged checkpoint copy and private summary under `private/review-results/`. This verifies format/integrity relative to the package, not reviewer identity, timestamp accuracy, truth of attestations or suitability for payment. There is no authenticated signature or tamper-proof ledger. A zero-event checkpoint verifies no human review took place. Review results do not automatically overwrite policy queues, model output, or SharePoint records.
+The owner checker verifies PDF identities against original inputs, recomputes normalization from preserved entries and validates saved comparisons against their referenced snapshots. It writes private verification evidence without cloud calls. This verifies structure/provenance consistency, not truth of a human attestation or correctness of what the tester read. Original source documents remain available for independent review.
 
-## Verification status
+The extraction pipeline must never receive the annotation/work export as its input. Inference continues to use only source document text. After extraction, the evaluation stage can read the separate reference JSON and standardized predictions. The reusable normalization API is `InvoiceAnnotations.normalize` in `review-tool/annotation-core.js`; future hosted/Power Automate implementations must demonstrate parity, not silently adopt a different locale parser. Existing experimental comparisons/workbook evidence remain unchanged; no new annotation agreement scores exist until a tester actually enters references.
 
-Python packaging tests cover synthetic-only declarations and whitelist exclusion of expected answers, paths and credentials. JavaScript tests cover package parsing, 1,000-record pagination, missing fields, exact totals/dates, source attestation, corrections, duplicate handling, package-bound checkpoints, revisions and conflicting histories. Simulated-DOM tests open a package and exercise recording; they are not real-browser tests.
+An explicit not-shown observation may match a null extraction while still failing required-field policy. An unreadable or ambiguous reference is not scored as correct/incorrect. Exact arithmetic warnings do not rewrite human references: a printed arithmetic error must remain available as such. All seven fields remain mandatory for the separate operational policy; this annotation tool can faithfully record incomplete documents without inventing values.
 
-Chrome is installed but agent launches failed/crashed or timed out under execution restrictions; no screenshots or successful real-browser rendering are claimed. The tester must complete a desktop smoke test (open package, view PDF, hold one incomplete record, export, reopen and reimport) on their own device before relying on the handoff. Physical mobile compatibility remains unverified. No tools were installed to work around this limitation.
+## Verification and limits
+
+Pure tests cover normalization, locale ambiguity, absence/unknown semantics and spreadsheet formula neutralization. Simulated-DOM tests execute the actual embedded standalone scripts, check blank PDF annotation, gating, source-hash matching, 1,000-document import, reference preservation, revisions, save/reopen and independent reviewer identity. Every embedded block's CSP hash is verified, and no external stylesheet/script references are allowed.
+
+Real-browser rendering and native PDF display could not be verified in the restricted agent environment. The screenshot supplied by the user is real evidence that version 1 did not load its external assets. Version 2 removes that dependency; a tester-device smoke test is still required. Physical mobile compatibility remains unverified. No account/server/installation or new model calls were introduced.

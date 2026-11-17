@@ -1,37 +1,488 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; frame-src blob:; object-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Invoice Review · Local workspace</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="review-core.js"></script>
-  <script defer src="app.js"></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">IR</span><div><strong>Invoice Review</strong><span>Evidence before acceptance</span></div></div>
-    <span class="offline"><span aria-hidden="true">●</span> Local · no uploads</span>
-  </header>
-  <main>
-    <section class="intro"><div><p class="eyebrow">TESTER WORKSPACE</p><h1>Review with the source in view.</h1><p>Check the document, resolve discrepancies, and keep a trace of every decision.</p></div><div class="file-actions"><label class="button primary" for="package-file">Open review package</label><input id="package-file" type="file" accept=".json,application/json" class="file-input"><label class="button" for="checkpoint-file">Import decisions</label><input id="checkpoint-file" type="file" accept=".json,application/json" class="file-input"><button id="export" disabled>Download checkpoint</button></div></section>
-    <div id="notice" role="status" class="notice">Open a private <strong>review-package.json</strong> to begin. Nothing is uploaded or saved to this browser.</div>
-    <section class="stats" aria-label="Review progress"><div><span>INVOICES</span><strong id="total">—</strong></div><div><span>VALUES / DUPLICATE REVIEWED</span><strong id="done">—</strong></div><div><span>FOLLOW-UP / PENDING</span><strong id="pending">—</strong></div><div class="progress-stat"><span id="package-label">No package loaded</span><progress id="progress" max="1" value="0" aria-label="Completed review progress"></progress><small>Review decisions are not payment approvals.</small></div></section>
-    <div class="workspace">
-      <aside class="queue panel"><div class="panel-heading"><h2>Review queue</h2><span id="queue-count" class="subtle">0 results</span></div><label for="search" class="sr-only">Find an invoice</label><input id="search" type="search" placeholder="Search supplier, invoice or ID"><label for="filter" class="sr-only">Filter review state</label><select id="filter"><option value="all">All invoices</option><option value="pending">Pending / follow-up</option><option value="done">Values / duplicate reviewed</option></select><div id="queue-list" class="queue-list"><p class="empty">Your private package will appear here.</p></div><div class="pagination"><button id="prev" disabled aria-label="Previous page">←</button><span id="page">0 / 0</span><button id="next" disabled aria-label="Next page">→</button></div></aside>
-      <section id="detail" class="detail" hidden>
-        <div class="record-heading"><div><p class="eyebrow" id="record-id"></p><h2 id="supplier"></h2><p id="record-state" class="subtle"></p></div><span class="badge">All 7 fields required</span></div>
-        <div id="flags" class="flags" aria-label="Review flags"></div>
-        <div class="evidence-grid">
-          <section class="panel source-panel"><div class="panel-heading"><h3>Source evidence</h3><a id="open-pdf" target="_blank" rel="noopener">Open PDF ↗</a></div><div class="tabs" role="group" aria-label="Evidence view"><button id="show-pdf" class="active">Document</button><button id="show-text">Extracted text</button></div><iframe id="pdf" title="Original synthetic invoice PDF"></iframe><pre id="source-text" hidden></pre><p class="hint">PDF preview unavailable? Use “Open PDF” or the extracted text. On mobile, your browser may open a separate PDF viewer.</p></section>
-          <section class="panel fields-panel"><div class="panel-heading"><h3>Compare &amp; verify</h3><span class="subtle">Original values stay unchanged</span></div><div class="table-scroll"><table><thead><tr><th>Field</th><th>DI raw</th><th>LLM refined</th><th>Reviewed value</th></tr></thead><tbody id="field-rows"></tbody></table></div><details><summary>Source quotations</summary><dl id="quotations"></dl></details><div id="value-errors" class="value-errors" aria-live="polite"></div></section>
-        </div>
-        <section class="panel decision-panel"><div class="panel-heading"><h3>Record the tester’s decision</h3><span class="subtle">Private, append-only review history</span></div><div class="decision-grid"><div><label for="reviewer">Reviewer alias</label><input id="reviewer" maxlength="40" placeholder="e.g. tester-A" autocomplete="off"><label for="action">Decision</label><select id="action"><option value="confirm">Confirm refined values</option><option value="correct">Record corrected values</option><option value="hold">Needs information / keep on hold</option><option value="duplicate">Confirm suspected duplicate</option><option value="not_duplicate">Not a duplicate · values still pending</option></select></div><div><label for="notes">What did you check or resolve?</label><textarea id="notes" rows="4" maxlength="2000" placeholder="Record your finding and where the source supports it. Never invent a missing invoice number."></textarea><label class="check"><input id="attest" type="checkbox"> I checked the original source document for this decision.</label></div></div><div class="decision-footer"><p>Confirming a duplicate keeps it flagged. Clearing a duplicate requires a reconciled package before value confirmation.</p><button id="save-decision" class="primary">Record decision</button></div><details><summary id="history-count">Review history (0)</summary><ol id="history"></ol></details></section>
-      </section>
-      <section id="welcome" class="panel welcome"><span class="welcome-icon" aria-hidden="true">✓</span><h2>A portable review desk.</h2><p>Open the package shared privately by the project owner. It contains the source PDFs, extracted values, and review flags—never API credentials or Ground Truth answers.</p><ol><li>Check the original document.</li><li>Confirm, correct, or flag for follow-up.</li><li>Download your checkpoint and return it privately.</li></ol><p class="hint">You can merge nonconflicting decision exports from multiple testers. Concurrent edits to the same invoice require reconciliation; there is no live synchronization.</p></section>
-    </div>
-    <footer>Works locally in a modern browser. No analytics, external scripts, account or server. Download a checkpoint before closing: unsaved decisions disappear on reload.</footer>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uL9Tn86+2r7Vr9dMc0GKtFwyJiiOnfF6f1rLNY8Gzyo=' 'sha256-uNVg39Rm1psTEVXOxtxHJuvfcGGr9bn4+Bn5CdtE2o8=' 'sha256-S9Ip1pKuqAkjJrz2iETiWnA+KO4gW4f7GWOG9fIQnsI='; style-src 'sha256-RXFbGF910bq+xdA7vpfd0GPaq6r2nSa7t55f1axpIu8='; frame-src blob:; object-src blob:; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Invoice Tester</title>
+<style>:root{font-family:Segoe UI,Arial,sans-serif;color:#263b35;background:#f5f6f3;--green:#25664e;--line:#dde4dd;--muted:#6a776f}*{box-sizing:border-box}body{margin:0}header{padding:19px 5vw;display:flex;justify-content:space-between;align-items:center;background:white;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:-.5px}.mark{display:grid;place-items:center;background:var(--green);color:white;width:32px;height:32px;border-radius:9px}.local{font-size:12px;color:var(--green);background:#edf4ed;padding:8px 12px;border-radius:20px}main{max-width:1600px;margin:auto;padding:28px 4vw}.heading{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:23px}h1{font-weight:650;font-size:30px;letter-spacing:-1px;margin:0 0 7px}.heading p{margin:0;font-size:14px;color:var(--muted)}.toolbar,.comparison-tools,.review-buttons,.secondary-actions{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-size:13px;cursor:pointer;background:#fff;border:1px solid #cdd9d0;border-radius:7px;padding:11px 15px;color:#345044;font-weight:600}button:hover{background:#edf2ed}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#194d39}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #cfb35a;outline-offset:2px}.steps{display:flex;gap:9px;margin-bottom:15px}.steps button{border-color:transparent;background:transparent;font-weight:600;padding:12px 16px}.steps button.selected{background:#e6eee5;border-color:#bdcfbe;color:#244f36}.steps span{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e4e9e0;margin-right:7px;font-size:12px}.steps .selected span{color:white;background:var(--green)}.message{font-size:12px;line-height:1.6;min-height:23px;color:var(--muted);margin:0 0 18px}.message.error{background:#fff0eb;border:1px solid #eccdc1;color:#8b3825;padding:10px 13px;border-radius:7px}.empty{background:white;border:1px solid var(--line);border-radius:12px;text-align:center;padding:65px 25px;min-height:390px}.empty-symbol{display:grid;place-items:center;background:#eff4eb;border-radius:12px;width:60px;height:60px;font-size:33px;color:var(--green);margin:0 auto 22px}.empty h2{font-size:24px;margin:0 0 15px}.empty p{font-size:14px;line-height:1.8;color:var(--muted);max-width:580px;margin:0 auto 8px}.empty button{margin:17px 0}.empty small{display:block}.invoice-picker{display:flex;justify-content:space-between;gap:14px;margin:0 0 14px}.invoice-picker>div{display:flex;gap:9px;align-items:center}.invoice-picker select{min-width:240px;max-width:430px}.invoice-picker input{width:170px}.pager span{font-size:12px;color:var(--muted);margin-right:8px}.pager button{padding:7px 13px}.split{display:grid;grid-template-columns:minmax(330px,1.1fr) minmax(400px,1fr);gap:22px;align-items:start}.paper,.form-card{background:white;border:1px solid var(--line);border-radius:11px;overflow:hidden}.paper{position:sticky;top:15px}.paper-title{padding:16px 18px;display:flex;justify-content:space-between;font-size:13px}.paper-title a{font-size:12px;color:var(--green)}iframe{display:block;width:100%;height:730px;border:0;background:#e9ece5}.pdf-help{font-size:10px;color:var(--muted);padding:0 16px;line-height:1.6}.form-card{padding:24px}.form-card h2{font-size:22px;letter-spacing:-.5px;margin:0 0 9px}.help{font-size:12px;color:var(--muted);line-height:1.65;margin:0 0 18px}.settings{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;border-bottom:1px solid #e9ede6;padding-bottom:18px;margin-bottom:4px}label{display:block;font-size:12px;font-weight:600;margin:0 0 7px}input,select,textarea{font:inherit;font-size:13px;color:#2d483c;background:white;border:1px solid #cad5cb;border-radius:6px;padding:10px;width:100%}input:disabled{background:#f2f4ef;color:#8a968a}.field{padding:14px 0;border-bottom:1px solid #edf0ea}.field-line{display:grid;grid-template-columns:1fr 150px;gap:9px}.field select{font-size:11px;padding:8px}.normalized{font-size:10px;color:#69806c;line-height:1.5;min-height:15px;margin-top:5px}.normalized.invalid,.warning{color:#8b5b23}.check{display:flex;gap:9px;align-items:flex-start;font-size:11px;font-weight:400;line-height:1.6;margin:18px 0}.check input{width:auto;margin:3px 0 0;accent-color:var(--green)}.wide{width:100%;padding:13px}.secondary-actions{margin:10px 0 16px}.secondary-actions button{font-size:11px;padding:9px 11px;flex:1}small{font-size:10px;line-height:1.6;color:var(--muted)}.history{margin-top:23px;padding-top:15px;border-top:1px solid #e5eae1;font-size:11px;line-height:1.7;color:var(--muted)}summary{cursor:pointer;font-weight:600}.history ul{padding-left:17px}.history li{margin-bottom:9px;overflow-wrap:anywhere}.bottom-line{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-top:17px}.comparison-tools{margin-bottom:18px}.comparison-tools select{width:auto;flex:1;font-size:12px}#comparison-summary{font-size:14px;font-weight:600;margin:0 0 15px}.table-wrap{overflow:auto;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:12px}th{font-size:10px;color:var(--muted);text-align:left;background:#f4f6ef;padding:10px 8px}td{padding:14px 8px;border-bottom:1px solid #e9ede4;max-width:160px;overflow-wrap:anywhere;vertical-align:top}.match{display:inline-block;padding:5px 7px;border-radius:5px;font-size:10px;font-weight:600;white-space:normal}.match.same{background:#e7f1e4;color:#32663a}.match.different{background:#fff0df;color:#986125}.match.not_comparable,.match.not_annotated{background:#ecefe9;color:#6f7e6c}.review-buttons{margin:13px 0 19px}.review-buttons button{flex:1}textarea{resize:vertical}footer{text-align:center;font-size:10px;color:var(--muted);line-height:1.7;margin:30px 0 0}.sr-only{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}[hidden]{display:none!important}@media(max-width:1000px){.split{grid-template-columns:1fr 1fr;gap:15px}.form-card{padding:18px}.field-line{grid-template-columns:1fr}.field select{padding:6px 8px}.paper iframe{height:660px}.invoice-picker input{width:135px}}@media(max-width:760px){header{padding:16px}.brand{font-size:17px}.local{font-size:10px}main{padding:22px 15px}.heading{display:block}h1{font-size:27px}.toolbar{margin-top:17px}.toolbar button{flex:1;font-size:11px;padding:10px}.steps{gap:3px}.steps button{flex:1;padding:10px 7px;font-size:12px}.steps span{margin-right:4px}.invoice-picker{display:block}.invoice-picker>div{margin-bottom:9px}.invoice-picker select{min-width:0;max-width:none;flex:1}.invoice-picker input{width:130px}.pager{justify-content:flex-end}.split{grid-template-columns:1fr}.paper{position:static}.paper iframe{height:400px}.form-card{padding:21px}.field-line{grid-template-columns:1fr 140px}.bottom-line{display:block;line-height:1.8}.bottom-line span{display:block}.settings{gap:10px}.empty{padding:40px 20px}.secondary-actions button{min-width:135px}td{font-size:11px;padding:12px 5px}.comparison-tools button{font-size:11px}}
+</style>
+</head><body>
+<header><div class="brand"><span class="mark">✓</span><strong>Invoice Tester</strong></div><span class="local">Private · works offline</span></header>
+<main>
+<section class="heading"><div><h1>Read. Enter. Compare.</h1><p>A simple workspace for checking invoices.</p></div><div class="toolbar"><button id="add-pdfs" class="primary">Add PDFs</button><button id="open-work">Open saved work</button><button id="save-work" disabled>Save work</button></div></section>
+<input id="pdf-files" type="file" accept=".pdf,application/pdf" multiple hidden><input id="work-file" type="file" accept=".json" hidden><input id="results-file" type="file" accept=".json" hidden>
+<nav class="steps" aria-label="Workflow"><button id="annotation-mode" class="selected"><span>1</span> Create Ground Truth</button><button id="comparison-mode"><span>2</span> Compare Results</button></nav>
+<p id="message" class="message" role="status">Start by adding the original invoice PDFs. Your entries stay on your device.</p>
+<section id="empty" class="empty"><div class="empty-symbol">▤</div><h2>Start with the invoice.</h2><p>Add one PDF or a whole batch. Read each original and enter the seven values yourself.</p><p>Later, import our extraction results to see what is the same and what is different.</p><button id="empty-add" class="primary">Choose invoice PDFs</button><small>Only synthetic project invoices. No upload, account or installation.</small></section>
+<section id="workspace" hidden>
+<div class="invoice-picker"><div><label for="invoice-search" class="sr-only">Find invoice</label><input id="invoice-search" type="search" placeholder="Find a file…"><label for="invoice-select" class="sr-only">Choose invoice</label><select id="invoice-select"></select></div><div class="pager"><span id="position"></span><button id="previous" aria-label="Previous invoice">←</button><button id="next" aria-label="Next invoice">→</button></div></div>
+<div class="split"><section class="paper"><div class="paper-title"><strong>Original invoice</strong><a id="open-pdf" target="_blank" rel="noopener">Open PDF ↗</a></div><iframe id="pdf-viewer" title="Original invoice PDF"></iframe><p class="pdf-help">If the preview is unavailable, select <b>Open PDF</b>. Your original file is unchanged.</p></section>
+<section class="form-card"><div id="annotation-panel"><h2>What is on this invoice?</h2><p class="help">Read the PDF and enter the values. No AI answers are shown here.</p>
+<div class="settings"><div><label for="tester">Your tester alias</label><input id="tester" placeholder="e.g. tester-A" maxlength="40" autocomplete="off"></div><div><label for="input-format">Your number / date style</label><select id="input-format"><option value="auto">Detect automatically</option><option value="de-DE">German · 1.234,56</option><option value="en-US">English · 1,234.56</option></select></div></div>
+<div id="annotation-fields"></div><label class="check"><input id="annotation-attestation" type="checkbox"> I checked these entries against the original PDF.</label><div id="annotation-warning" class="help warning"></div><button id="save-annotation" class="primary wide">Save annotation &amp; next</button>
+<div class="secondary-actions"><button id="export-csv">Download truth table (CSV)</button><button id="export-json">Export annotations (JSON)</button></div><small>Amounts such as 119,00 and 119.00 are accepted. We keep your original entry and a standardized value. Missing is a valid observation—never invent a value.</small></div>
+<div id="comparison-panel" hidden><h2>Does our extraction match?</h2><p class="help">Your annotation stays separate. Compare standardized values, not formatting.</p><div class="comparison-tools"><button id="import-results" class="primary">Import extraction results</button><select id="result-source" aria-label="Extraction source"><option value="refined">AI-refined result</option><option value="raw">Original DI result</option></select></div><p id="comparison-summary">Complete annotations first, then import results.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Your reference</th><th>Our extraction</th><th>Result</th></tr></thead><tbody id="comparison-rows"></tbody></table></div><p id="comparison-flags" class="help warning"></p><label for="review-tester">Your reviewer alias</label><input id="review-tester" placeholder="e.g. tester-B" maxlength="40" autocomplete="off"><label for="review-note">Review note</label><textarea id="review-note" rows="2" placeholder="Explain any differences or follow-up needed."></textarea><label class="check"><input id="comparison-attestation" type="checkbox"> I checked this comparison against the PDF.</label><div class="review-buttons"><button id="save-review" class="primary">Save review</button><button id="edit-reference">Edit my annotation</button></div><p class="help">“Same” means agreement with your reference. It does not approve payment or make an incomplete invoice complete.</p></div>
+<details class="history"><summary id="history-title">Saved history</summary><ul id="history-list"></ul></details></section></div><div class="bottom-line"><span id="progress-text"></span><span>Save work before closing · no automatic browser storage</span></div></section>
+<footer>Annotations first. Extraction second. Human reference values are never sent to the extraction model.</footer></main>
+<noscript>This app needs JavaScript. Open the HTML file in a full browser, not a file-preview app.</noscript>
+<script>/* Pure offline review rules. No network, storage, or invoice fixtures. */
+(function (root) {
+  'use strict';
+  const FIELDS = ['VendorName', 'InvoiceId', 'InvoiceDate', 'DueDate', 'SubTotal', 'TotalTax', 'InvoiceTotal'];
+  const MONEY = FIELDS.slice(4);
+  const ACTIONS = ['confirm', 'correct', 'hold', 'duplicate', 'not_duplicate'];
+  const text = value => value == null ? '' : String(value).normalize('NFC').replace(/\s+/g, ' ').trim();
+  function assert(ok, message) { if (!ok) throw new Error(message); }
+  function validatePackage(pkg) {
+    assert(pkg && pkg.schema_version === 'invoice-review-package/1' && pkg.synthetic_only === true, 'Use a supported synthetic-only review package.');
+    assert(typeof pkg.package_id === 'string' && pkg.package_id.length <= 100, 'Invalid package identity.');
+    assert(Array.isArray(pkg.records) && pkg.records.length > 0 && pkg.records.length <= 5000, 'Package must contain 1–5,000 records.');
+    const ids = new Set();
+    for (const r of pkg.records) {
+      assert(r && typeof r.record_id === 'string' && r.record_id.length > 0 && r.record_id.length <= 100 && !ids.has(r.record_id), 'Record identities must be unique.');
+      ids.add(r.record_id);
+      assert(!('expected' in r) && !('ground_truth' in r), 'Ground Truth must not be distributed as reviewer answers.');
+      assert(r.raw && r.refined && typeof r.source_text === 'string' && r.source_text.length <= 2000000, 'Invalid record evidence.');
+      for (const name of FIELDS) for (const source of [r.raw, r.refined]) {
+        const value = source[name];
+        assert(value == null || (typeof value === 'string' && value.length <= 2000) || (typeof value === 'number' && Number.isFinite(value)), 'Invalid field value.');
+      }
+      assert(Array.isArray(r.review_reasons) && r.pdf && typeof r.pdf.base64 === 'string' && /^[a-f0-9]{64}$/.test(r.pdf.sha256), 'Missing document/review evidence.');
+      for (const reason of r.review_reasons) {
+        assert(reason && typeof reason.code === 'string' && reason.code.length <= 100, 'Invalid review flag.');
+        assert(reason.field == null || FIELDS.includes(reason.field), 'Unknown flagged invoice field.');
+        assert(reason.matching_record_ids == null || Array.isArray(reason.matching_record_ids) && reason.matching_record_ids.every(id => typeof id === 'string' && id.length <= 100), 'Invalid duplicate reference.');
+      }
+      assert(r.pdf.base64.length <= 30000000 && /^[A-Za-z0-9+/]*={0,2}$/.test(r.pdf.base64), 'Invalid PDF encoding or document too large.');
+    }
+    return pkg;
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const d = new Date(s + 'T00:00:00Z');
+    return !Number.isNaN(d.getTime()) && d.getUTCFullYear() >= 1 && d.toISOString().slice(0, 10) === s;
+  }
+  function decimal(s) {
+    if (!/^-?\d+(?:\.\d{1,8})?$/.test(s) || s.replace(/\D/g, '').length > 24) return null;
+    const neg = s.startsWith('-'), parts = s.replace(/^-/, '').split('.');
+    return { n: BigInt(parts[0] + (parts[1] || '')), scale: (parts[1] || '').length, neg };
+  }
+  function valuesErrors(values) {
+    const errors = [];
+    for (const f of FIELDS) {
+      const v = text(values[f]);
+      if (!v) errors.push(f + ' is required.');
+      else if (f.endsWith('Date') && !validDate(v)) errors.push(f + ' must be a valid YYYY-MM-DD date.');
+      else if (MONEY.includes(f) && !decimal(v)) errors.push(f + ' must be a finite decimal (maximum 8 decimal places).');
+    }
+    const amounts = MONEY.map(f => decimal(text(values[f])));
+    if (amounts.every(Boolean)) {
+      const scale = Math.max(...amounts.map(a => a.scale));
+      const ints = amounts.map(a => a.n * (a.neg ? -1n : 1n) * 10n ** BigInt(scale - a.scale));
+      if (ints[0] + ints[1] !== ints[2]) errors.push('Net + VAT must equal gross exactly.');
+    }
+    return errors;
+  }
+  function equivalent(field, a, b) {
+    if (MONEY.includes(field)) {
+      const x = decimal(text(a)), y = decimal(text(b));
+      if (x && y) {
+        const scale = Math.max(x.scale, y.scale);
+        return x.n * (x.neg ? -1n : 1n) * 10n ** BigInt(scale - x.scale) === y.n * (y.neg ? -1n : 1n) * 10n ** BigInt(scale - y.scale);
+      }
+    }
+    return text(a) === text(b);
+  }
+  function validateEvent(event, record) {
+    assert(event && typeof event.event_id === 'string' && event.event_id.length <= 100 && event.record_id === record.record_id, 'Invalid review event identity.');
+    assert(ACTIONS.includes(event.action), 'Unknown decision.');
+    assert(typeof event.reviewer_alias === 'string' && /^[A-Za-z0-9 _.-]{2,40}$/.test(event.reviewer_alias), 'Use a reviewer alias of 2–40 letters, numbers, spaces, dots, underscores or hyphens.');
+    assert(typeof event.timestamp_utc === 'string' && !Number.isNaN(Date.parse(event.timestamp_utc)), 'Invalid review timestamp.');
+    assert(event.document_checked === true, 'Open and check the source document before recording a decision.');
+    assert(typeof event.notes === 'string' && event.notes.trim().length >= 5 && event.notes.length <= 2000, 'Add a review note of 5–2,000 characters.');
+    assert(event.values && Object.keys(event.values).length === FIELDS.length && FIELDS.every(f => typeof event.values[f] === 'string' && event.values[f].length <= 2000), 'Invalid reviewed values.');
+    assert(event.previous_event_id === null || typeof event.previous_event_id === 'string', 'Invalid review history link.');
+    const changed = FIELDS.some(f => !equivalent(f, event.values[f], record.refined[f]));
+    if (event.action === 'confirm' || event.action === 'correct') {
+      assert(record.source_grounding_validated === true, 'Source grounding is unresolved; hold this record instead.');
+      assert(valuesErrors(event.values).length === 0, valuesErrors(event.values).join(' '));
+      if (event.action === 'confirm') assert(!changed, 'Use “Record corrected values” when changing extracted values.');
+      if (event.action === 'correct') assert(changed, 'No values changed; use “Confirm refined values”.');
+      assert(!record.review_reasons.some(r => r.code === 'suspected_duplicate'), 'Resolve the duplicate separately: confirm duplicate or record not-duplicate, then request a reconciled package.');
+    }
+    if (event.action === 'duplicate' || event.action === 'not_duplicate') {
+      assert(record.review_reasons.some(r => r.code === 'suspected_duplicate'), 'This record has no suspected-duplicate flag.');
+    }
+    return event;
+  }
+  function validateCheckpoint(checkpoint, pkg, digest) {
+    assert(checkpoint && checkpoint.schema_version === 'invoice-review-decisions/1' && checkpoint.package_id === pkg.package_id && checkpoint.package_sha256 === digest, 'Checkpoint belongs to a different package or file version.');
+    assert(Array.isArray(checkpoint.events) && checkpoint.events.length <= 50000, 'Invalid or excessive review history.');
+    const records = new Map(pkg.records.map(r => [r.record_id, r]));
+    const ids = new Map(), byRecord = new Map();
+    for (const e of checkpoint.events) {
+      assert(records.has(e.record_id), 'Checkpoint references an unknown invoice.');
+      validateEvent(e, records.get(e.record_id));
+      assert(!ids.has(e.event_id), 'Duplicate event identity.');
+      ids.set(e.event_id, e);
+      if (!byRecord.has(e.record_id)) byRecord.set(e.record_id, []);
+      byRecord.get(e.record_id).push(e);
+    }
+    const history = new Map();
+    for (const r of pkg.records) {
+      const pending = byRecord.get(r.record_id) || [];
+      const links = new Map();
+      for (const e of pending) {
+        assert(!links.has(e.previous_event_id), 'Conflicting review branches; preserve both exports for reconciliation.');
+        links.set(e.previous_event_id, e);
+      }
+      let previous = null, count = 0;
+      while (count < pending.length) {
+        const next = links.get(previous);
+        assert(next, 'Conflicting or incomplete review history; preserve both exports for reconciliation.');
+        previous = next.event_id; count++;
+      }
+      if (count) history.set(r.record_id, ids.get(previous));
+    }
+    return history;
+  }
+  function mergeCheckpoints(a, b, pkg, digest) {
+    validateCheckpoint(a, pkg, digest); validateCheckpoint(b, pkg, digest);
+    const events = new Map(a.events.map(e => [e.event_id, e]));
+    for (const e of b.events) {
+      if (events.has(e.event_id)) assert(JSON.stringify(events.get(e.event_id)) === JSON.stringify(e), 'An event identity has conflicting contents.');
+      else events.set(e.event_id, e);
+    }
+    const merged = { ...a, events: [...events.values()] };
+    validateCheckpoint(merged, pkg, digest);
+    return merged;
+  }
+  function state(record, history) {
+    const e = history.get(record.record_id);
+    return e ? ({ confirm: 'Values confirmed', correct: 'Values corrected', hold: 'Needs information', duplicate: 'Duplicate confirmed', not_duplicate: 'Duplicate cleared · values pending' })[e.action] : 'Not reviewed';
+  }
+  function page(records, query, filter, history, index, size = 25) {
+    const q = text(query).toLowerCase();
+    const selected = records.filter(r => {
+      const s = state(r, history);
+      const done = ['Values confirmed', 'Values corrected', 'Duplicate confirmed'].includes(s);
+      return (!q || [r.record_id, r.refined.VendorName, r.refined.InvoiceId].some(v => text(v).toLowerCase().includes(q))) &&
+        (filter === 'all' || filter === 'pending' && !done || filter === 'done' && done);
+    });
+    const pages = Math.max(1, Math.ceil(selected.length / size));
+    index = Math.max(0, Math.min(index, pages - 1));
+    return { rows: selected.slice(index * size, (index + 1) * size), count: selected.length, pages, index };
+  }
+  const api = { FIELDS, ACTIONS, validatePackage, validateEvent, validateCheckpoint, mergeCheckpoints, valuesErrors, equivalent, state, page, text };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.InvoiceReview = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* Annotation and comparison only. Original entries are never overwritten. */
+(function (root) {
+  'use strict';
+  const FIELDS = ['VendorName', 'InvoiceId', 'InvoiceDate', 'DueDate', 'SubTotal', 'TotalTax', 'InvoiceTotal'];
+  const MONEY = FIELDS.slice(4);
+  const clean = value => String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  const assert = (ok, message) => { if (!ok) throw new Error(message); };
+  function canonicalNumber(input, format) {
+    let s = clean(input).replace(/^EUR\s*|\s*EUR$|€/gi, '').replace(/[\s'’]/g, '');
+    let negative = false;
+    if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
+    if (/^[+-]/.test(s)) { negative = negative || s[0] === '-'; s = s.slice(1); }
+    if (!/^\d+(?:[.,]\d+)*$/.test(s)) throw new Error('Enter a number, for example 119,00 or 119.00.');
+    const comma = s.includes(','), dot = s.includes('.');
+    let integer = s, fraction = '';
+    if (comma && dot) {
+      const decimal = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+      const group = decimal === ',' ? '.' : ',';
+      const parts = s.split(decimal);
+      if (parts.length !== 2 || !/^\d{1,3}(?:[.,]\d{3})*$/.test(parts[0]) || !/^\d{1,8}$/.test(parts[1])) throw new Error('Check the decimal and thousands separators.');
+      integer = parts[0].split(group).join(''); fraction = parts[1];
+    } else if (comma || dot) {
+      const separator = comma ? ',' : '.', parts = s.split(separator);
+      if (parts.length > 2) {
+        if (!/^\d{1,3}$/.test(parts[0]) || !parts.slice(1).every(p => /^\d{3}$/.test(p))) throw new Error('Check the number grouping.');
+        integer = parts.join('');
+      } else {
+        const looksGrouped = /^[1-9]\d{0,2}$/.test(parts[0]) && parts[1].length === 3;
+        if (looksGrouped && format === 'auto') throw new Error('This number is ambiguous. Choose German or English format.');
+        const grouping = looksGrouped && (format === 'de-DE' && separator === '.' || format === 'en-US' && separator === ',');
+        if (grouping) integer = parts.join('');
+        else { integer = parts[0]; fraction = parts[1]; }
+      }
+    }
+    if (fraction.length > 8 || integer.length + fraction.length > 24) throw new Error('Number is too large or precise for this version.');
+    integer = integer.replace(/^0+(?=\d)/, ''); fraction = fraction.replace(/0+$/, '');
+    const value = integer + (fraction ? '.' + fraction : '');
+    return (negative && value !== '0' ? '-' : '') + value;
+  }
+  function canonicalDate(input, format) {
+    const s = clean(input);
+    let y, m, d, match;
+    if ((match = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))) [, y, m, d] = match;
+    else if ((match = s.match(/^(\d{1,2})([./-])(\d{1,2})\2(\d{4})$/))) {
+      const a = Number(match[1]), b = Number(match[3]); y = match[4];
+      if (match[2] === '.' || format === 'de-DE' || a > 12) { d = a; m = b; }
+      else if (format === 'en-US' || b > 12) { m = a; d = b; }
+      else throw new Error('This date is ambiguous. Choose German or English format.');
+    } else throw new Error('Use a date such as 20.10.2026 or 2026-10-20.');
+    const iso = String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const parsed = new Date(iso + 'T00:00:00Z');
+    if (Number(y) < 1 || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso) throw new Error('This date does not exist.');
+    return iso;
+  }
+  function normalize(field, input, format = 'auto') {
+    const result = { input: input == null ? '' : String(input), value: null, error: null };
+    try {
+      assert(FIELDS.includes(field), 'Unknown invoice field.');
+      assert(['auto', 'de-DE', 'en-US'].includes(format), 'Unknown input format.');
+      assert(clean(result.input), 'Enter a value or mark it as not shown/unreadable.');
+      result.value = MONEY.includes(field) ? canonicalNumber(result.input, format) : field.endsWith('Date') ? canonicalDate(result.input, format) : clean(result.input);
+    } catch (e) { result.error = e.message; }
+    return result;
+  }
+  function annotation(fields, reviewer, checked, modelExposed = false) {
+    assert(typeof reviewer === 'string' && /^[A-Za-z0-9 _.-]{2,40}$/.test(reviewer), 'Enter a tester alias (2–40 simple characters).');
+    assert(checked === true, 'Please confirm that you checked the original PDF.');
+    const output = {}, warnings = [];
+    for (const field of FIELDS) {
+      const entry = fields[field];
+      assert(entry && ['present', 'missing', 'unreadable'].includes(entry.status), 'Set a status for every field.');
+      const input = String(entry.input ?? '');
+      assert(input.length <= 2000, 'One field entry is too long.');
+      if (entry.status === 'present') {
+        assert(clean(input), 'Enter ' + field + ' or mark it as not shown/unreadable.');
+        const norm = normalize(field, input, entry.format || 'auto');
+        output[field] = { input, status: entry.status, format: entry.format || 'auto', normalized: norm.value, error: norm.error };
+        if (norm.error) warnings.push(field + ': ' + norm.error);
+      } else {
+        output[field] = { input, status: entry.status, format: entry.format || 'auto', normalized: null, error: null };
+        if (entry.status === 'unreadable') warnings.push(field + ' cannot be read.');
+      }
+    }
+    const amounts = MONEY.map(f => output[f].status === 'present' && !output[f].error ? output[f].normalized : null);
+    if (amounts.every(v => v !== null)) {
+      const parts = amounts.map(v => { const negative = v.startsWith('-'), p = v.replace(/^-/, '').split('.'); return { negative, integer: BigInt(p.join('')), scale: (p[1] || '').length }; });
+      const scale = Math.max(...parts.map(p => p.scale)), scaled = parts.map(p => p.integer * (p.negative ? -1n : 1n) * 10n ** BigInt(scale - p.scale));
+      if (scaled[0] + scaled[1] !== scaled[2]) warnings.push('The entered net + VAT does not equal the total. Values are saved unchanged; check the original PDF.');
+    }
+    return { reviewer_alias: reviewer, document_checked: true, timestamp_utc: new Date().toISOString(),
+      model_results_exposed: !!modelExposed, fields: output, warnings,
+      completeness: warnings.length ? 'needs_attention' : 'complete' };
+  }
+  function compareField(field, truth, extracted) {
+    if (!truth) return { state: 'not_annotated', label: 'Annotate first' };
+    const absent = extracted == null || clean(extracted) === '';
+    if (truth.status === 'unreadable') return { state: 'not_comparable', label: 'Reference unreadable' };
+    if (truth.status === 'missing') return { state: absent ? 'same' : 'different', label: absent ? 'Same · not shown' : 'Different · value returned' };
+    const expected = normalize(field, truth.input, truth.format || 'auto');
+    if (expected.error) return { state: 'not_comparable', label: 'Check reference format', error: expected.error };
+    if (absent) return { state: 'different', label: 'Different · missing extraction', expected: expected.value, actual: null };
+    // Model amounts/dates are typed canonical values, not human locale-dependent entries.
+    const actual = normalize(field, extracted, 'en-US');
+    if (actual.error) return { state: 'different', label: 'Different · invalid extraction', expected: expected.value, actual: null };
+    const a = field === 'VendorName' ? expected.value.toLocaleLowerCase('en') : expected.value;
+    const b = field === 'VendorName' ? actual.value.toLocaleLowerCase('en') : actual.value;
+    return { state: a === b ? 'same' : 'different', label: a === b ? 'Same' : 'Different', expected: expected.value, actual: actual.value };
+  }
+  function csvCell(value) {
+    let s = value == null ? '' : String(value);
+    if ((/^[=+\-@\t\r]/.test(s.trimStart()) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) || /^0\d/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  const api = { FIELDS, MONEY, clean, normalize, annotation, compareField, csvCell };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.InvoiceAnnotations = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* Annotation first; all private document data stays in memory. */
+(function () {
+  'use strict';
+  const A = window.InvoiceAnnotations, Legacy = window.InvoiceReview, $ = id => document.getElementById(id);
+  const LABELS = { VendorName: 'Supplier name', InvoiceId: 'Invoice number', InvoiceDate: 'Invoice date', DueDate: 'Due date', SubTotal: 'Net amount', TotalTax: 'VAT amount', InvoiceTotal: 'Total amount' };
+  let docs = [], selected = null, mode = 'annotation', dirty = false, draft = false, pdfUrl = null, reviewerAlias = '';
+  const el = (tag, value, cls) => { const n = document.createElement(tag); if (value != null) n.textContent = value; if (cls) n.className = cls; return n; };
+  const message = (text, error = false) => { $('message').textContent = text; $('message').classList.toggle('error', error); };
+  const assert = (ok, text) => { if (!ok) throw new Error(text); };
+  const decode = base64 => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const encode = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+  async function hash(bytes) { assert(crypto?.subtle, 'Please open this HTML in a current full desktop browser.'); return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(v => v.toString(16).padStart(2, '0')).join(''); }
+  function leaveDraft() { return !draft || window.confirm('Leave this invoice without saving the current form?'); }
+  const recordKey = d => d.pdf_sha256 + '|' + d.file_name;
+  function updatePicker() {
+    const q = $('invoice-search').value.toLowerCase(); $('invoice-select').replaceChildren();
+    for (const d of docs.filter(d => d.file_name.toLowerCase().includes(q))) {
+      const option = el('option', (d.annotation ? '✓ ' : '') + d.file_name); option.value = d.document_id; option.selected = d === selected; $('invoice-select').append(option);
+    }
+    const i = docs.indexOf(selected); $('position').textContent = (i + 1) + ' of ' + docs.length;
+    $('previous').disabled = i <= 0; $('next').disabled = i >= docs.length - 1;
+    $('progress-text').textContent = docs.filter(d => d.annotation).length + ' of ' + docs.length + ' annotated'; $('save-work').disabled = !docs.length;
+  }
+  const draftFields = () => Object.fromEntries(A.FIELDS.map(f => [f, { input: $('input-' + f).value, status: $('status-' + f).value, format: $('input-format').value }]));
+  function previewField(f) {
+    const input = $('input-' + f), status = $('status-' + f).value, hint = $('hint-' + f); input.disabled = status !== 'present'; hint.classList.remove('invalid');
+    if (status !== 'present') { hint.textContent = status === 'missing' ? 'Recorded as not shown, not guessed.' : 'Kept as unknown; not scored as a match.'; return; }
+    if (!input.value.trim()) { hint.textContent = ''; return; }
+    const norm = A.normalize(f, input.value, $('input-format').value); hint.textContent = norm.error || (norm.value !== input.value ? 'Standardized: ' + norm.value : '');
+    if (norm.error) hint.classList.add('invalid');
+  }
+  function renderAnnotation() {
+    $('annotation-fields').replaceChildren(); const saved = selected.annotation; $('input-format').value = saved?.fields?.InvoiceTotal?.format || 'auto';
+    for (const f of A.FIELDS) {
+      const row = el('div', null, 'field'), label = el('label', LABELS[f]); label.htmlFor = 'input-' + f;
+      const line = el('div', null, 'field-line'), input = el('input'); input.id = 'input-' + f; input.maxLength = 2000; input.autocomplete = 'off'; input.value = saved?.fields[f]?.input || '';
+      input.placeholder = f.endsWith('Date') ? 'e.g. 31.01.2027' : A.MONEY.includes(f) ? 'e.g. 1.234,56' : 'Type what you read';
+      const status = el('select'); status.id = 'status-' + f; status.setAttribute('aria-label', LABELS[f] + ' availability');
+      for (const [value, text] of [['present', 'Enter value'], ['missing', 'Not on invoice'], ['unreadable', 'Cannot read']]) { const option = el('option', text); option.value = value; status.append(option); }
+      status.value = saved?.fields[f]?.status || 'present'; const hint = el('div', null, 'normalized'); hint.id = 'hint-' + f;
+      input.addEventListener('input', () => { draft = true; previewField(f); }); status.addEventListener('change', () => { draft = true; previewField(f); });
+      line.append(input, status); row.append(label, line, hint); $('annotation-fields').append(row); previewField(f);
+    }
+    $('annotation-attestation').checked = false; if (saved) $('tester').value = saved.reviewer_alias;
+    $('annotation-warning').textContent = selected.model_exposed ? 'Results were already available. New edits are marked as post-exposure; earlier annotations stay saved.' : '';
+  }
+  function renderComparison() {
+    $('comparison-rows').replaceChildren(); const result = selected.extraction?.[$('result-source').value]; let same = 0, different = 0, unknown = 0;
+    for (const f of A.FIELDS) {
+      const truth = selected.annotation?.fields[f], c = result ? A.compareField(f, truth, result[f]) : { state: 'not_comparable', label: 'No results yet' };
+      if (c.state === 'same') same++; else if (c.state === 'different') different++; else unknown++;
+      const reference = truth?.status === 'missing' ? 'Not on invoice' : truth?.status === 'unreadable' ? 'Unreadable' : truth?.input || 'Not entered';
+      const row = el('tr'); row.append(el('td', LABELS[f]), el('td', reference), el('td', result ? A.clean(result[f]) || 'Missing' : '—'));
+      const badge = el('td'); badge.append(el('span', c.label, 'match ' + c.state)); row.append(badge); $('comparison-rows').append(row);
+    }
+    $('comparison-summary').textContent = result ? same + ' same · ' + different + ' different' + (unknown ? ' · ' + unknown + ' need attention' : '') : 'Save annotations first, then import extraction results.';
+    const missing = A.FIELDS.filter(f => selected.annotation?.fields[f]?.status === 'missing');
+    $('comparison-flags').textContent = (missing.length ? 'Not shown: ' + missing.map(f => LABELS[f]).join(', ') + '. Agreement on absence does not satisfy mandatory-field completeness. ' : '') + (selected.annotation?.warnings || []).join(' ') + (selected.extraction?.review_reasons?.some(r => r.code === 'suspected_duplicate') ? ' Potential duplicate: check with the project owner. No record is deleted or approved.' : '');
+    $('review-tester').value = reviewerAlias; $('review-note').value = ''; $('comparison-attestation').checked = false; $('save-review').disabled = !result || !selected.annotation;
+  }
+  function history() {
+    $('history-list').replaceChildren();
+    for (const item of selected.annotation_history) $('history-list').append(el('li', 'Annotation · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + (item.model_results_exposed ? ' · after result exposure' : ' · before result exposure')));
+    for (const item of selected.reviews) $('history-list').append(el('li', 'Review · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + ' · ' + item.summary + (item.note ? ' · ' + item.note : '')));
+    $('history-title').textContent = 'Saved history (' + $('history-list').children.length + ')';
+  }
+  function switchMode(next, check = true) {
+    if (check && !leaveDraft()) return; mode = next; draft = false;
+    $('annotation-mode').classList.toggle('selected', mode === 'annotation'); $('comparison-mode').classList.toggle('selected', mode === 'comparison');
+    $('annotation-panel').hidden = mode !== 'annotation'; $('comparison-panel').hidden = mode !== 'comparison';
+    if (selected) { if (mode === 'annotation') renderAnnotation(); else renderComparison(); history(); }
+  }
+  function selectDocument(d) {
+    selected = d; draft = false; $('workspace').hidden = false; $('empty').hidden = true;
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl); pdfUrl = URL.createObjectURL(new Blob([decode(d.pdf_base64)], { type: 'application/pdf' })); $('pdf-viewer').src = pdfUrl; $('open-pdf').href = pdfUrl;
+    if (mode === 'annotation') renderAnnotation(); else renderComparison(); history(); updatePicker();
+  }
+  async function addPDFs(files) {
+    if (!files?.length || !leaveDraft()) return; const additions = [], keys = new Set(docs.map(recordKey)); let total = docs.reduce((n, d) => n + d.pdf_base64.length, 0);
+    assert(docs.length + files.length <= 5000, 'Split this into batches of at most 5,000 PDFs.');
+    for (const file of files) {
+      assert(file.size <= 20 * 1024 * 1024, 'One PDF is larger than 20 MB.'); const bytes = new Uint8Array(await file.arrayBuffer()); assert(new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-', 'Please choose PDF files.');
+      const pdf_sha256 = await hash(bytes), key = pdf_sha256 + '|' + file.name; if (keys.has(key)) continue;
+      const pdf_base64 = encode(bytes); total += pdf_base64.length; assert(total < 100 * 1024 * 1024, 'This batch is too large. Save it and start a smaller one.');
+      additions.push({ document_id: crypto.randomUUID(), file_name: file.name, pdf_sha256, pdf_base64, annotation: null, annotation_history: [], reviews: [], extraction: null, extraction_history: [], model_exposed: false }); keys.add(key);
+    }
+    docs.push(...additions); dirty = true; switchMode('annotation', false); if (docs.length) selectDocument(additions[0] || docs[0]); message(additions.length + ' PDF(s) added. Read the original and enter your own values. Save work before closing.');
+  }
+  function saveAnnotation() {
+    assert(selected, 'Add a PDF first.'); const entry = A.annotation(draftFields(), $('tester').value.trim(), $('annotation-attestation').checked, selected.model_exposed);
+    entry.annotation_id = crypto.randomUUID();
+    selected.annotation_history.push(entry); selected.annotation = entry; dirty = true; draft = false;
+    const next = docs[docs.indexOf(selected) + 1]; if (next) selectDocument(next); else { renderAnnotation(); history(); updatePicker(); }
+    message(entry.warnings.length ? 'Saved with entries that need attention. Your original input is preserved. Save work to keep it.' : 'Annotation saved. Continue, or download the truth table and save work.');
+  }
+  function download(value, name, type = 'application/json') {
+    const data = type === 'application/json' ? JSON.stringify(value, null, 2) + '\n' : value;
+    const url = URL.createObjectURL(new Blob([data], { type })), anchor = el('a'); anchor.href = url; anchor.download = name; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function saveWork() {
+    if (draft && !window.confirm('Current form edits are not saved as an annotation/review. Download only recorded work?')) return;
+    download({ schema_version: 'invoice-tester-workspace/2', normalization_version: '1', synthetic_only: true, saved_utc: new Date().toISOString(), records: docs }, 'invoice-tester-work.private.json'); dirty = false;
+    message('Work download requested. Keep the file privately and verify it was saved. Open it here to continue on another device.');
+  }
+  function truthExport() {
+    return { schema_version: 'invoice-ground-truth/1', synthetic_only: true, normalization_version: '1', never_use_as_model_input: true,
+      records: docs.filter(d => d.annotation).map(d => ({ file_name: d.file_name, pdf_sha256: d.pdf_sha256, annotation: d.annotation, annotation_history: d.annotation_history })) };
+  }
+  function exportJSON() { assert(docs.some(d => d.annotation), 'Save an annotation first.'); download(truthExport(), 'invoice-ground-truth.private.json'); message('Annotations exported separately. Never include them in extraction prompts.'); }
+  function exportCSV() {
+    const data = truthExport(); assert(data.records.length, 'Save an annotation first.');
+    const headers = ['File', 'PDF SHA-256', ...A.FIELDS.map(f => LABELS[f]), ...A.FIELDS.map(f => LABELS[f] + ' — entered'), ...A.FIELDS.map(f => LABELS[f] + ' — status'), 'Tester alias', 'Annotated UTC', 'After model exposure'];
+    const rows = [headers, ...data.records.map(d => [d.file_name, d.pdf_sha256, ...A.FIELDS.map(f => d.annotation.fields[f].normalized), ...A.FIELDS.map(f => d.annotation.fields[f].input), ...A.FIELDS.map(f => d.annotation.fields[f].error ? 'needs_format_confirmation' : d.annotation.fields[f].status), d.annotation.reviewer_alias, d.annotation.timestamp_utc, d.annotation.model_results_exposed])];
+    download('\ufeff' + rows.map(row => row.map(A.csvCell).join(',')).join('\r\n'), 'invoice-ground-truth.private.csv', 'text/csv;charset=utf-8'); message('Truth table downloaded. Original entries and missing/unreadable statuses are included; JSON remains authoritative.');
+  }
+  function verifyReference(a) {
+    const normalized = A.annotation(a.fields, a.reviewer_alias, a.document_checked, a.model_results_exposed);
+    for (const f of A.FIELDS) assert(normalized.fields[f].normalized === a.fields[f].normalized && normalized.fields[f].error === a.fields[f].error, 'Stored values differ from original entries. Keep the file and ask the owner to check it.');
+  }
+  async function openWork(file) {
+    if (!file || !leaveDraft()) return;
+    assert(file.size <= 150 * 1024 * 1024, 'Work file exceeds 150 MB.'); const workspace = JSON.parse(await file.text());
+    if (workspace.schema_version === 'invoice-ground-truth/1') {
+      assert(workspace.synthetic_only === true && workspace.normalization_version === '1' && Array.isArray(workspace.records), 'Unsupported annotation file.');
+      assert(docs.length && docs.every(d => !d.annotation && !d.extraction), 'First add the original PDFs to a fresh workspace, then open this annotation file. Existing references will not be overwritten.');
+      const updates = [], matched = new Set();
+      for (const r of workspace.records) {
+        const matches = docs.filter(d => d.pdf_sha256 === r.pdf_sha256 && d.file_name === r.file_name);
+        if (!matches.length) continue;
+        assert(matches.length === 1 && !matched.has(matches[0].document_id) && Array.isArray(r.annotation_history), 'Ambiguous annotation identity/history.');
+        verifyReference(r.annotation); r.annotation_history.forEach(verifyReference);
+        matched.add(matches[0].document_id); updates.push([matches[0], r]);
+      }
+      assert(updates.length, 'No annotations match the loaded original PDFs.');
+      for (const [d, r] of updates) { d.annotation = r.annotation; d.annotation_history = r.annotation_history; d.model_exposed = !!r.annotation.model_results_exposed; }
+      dirty = true; selectDocument(docs[0]); message(updates.length + ' saved reference(s) restored by PDF hash and filename. Save work, then import extraction results when ready.'); return;
+    }
+    if (dirty && !window.confirm('Replace current work? Use Save work first if needed.')) return;
+    assert(workspace.schema_version === 'invoice-tester-workspace/2' && workspace.synthetic_only === true && Array.isArray(workspace.records) && workspace.records.length > 0 && workspace.records.length <= 5000, 'Choose a saved Invoice Tester work file.');
+    const ids = new Set(), keys = new Set();
+    for (const d of workspace.records) {
+      assert(typeof d.document_id === 'string' && !ids.has(d.document_id) && typeof d.file_name === 'string' && typeof d.pdf_base64 === 'string', 'Invalid document identity.'); ids.add(d.document_id); assert(!keys.has(recordKey(d)), 'Duplicate source identity.'); keys.add(recordKey(d));
+      const bytes = decode(d.pdf_base64); assert(new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-' && await hash(bytes) === d.pdf_sha256, 'A source PDF failed its integrity check.');
+      assert(Array.isArray(d.annotation_history) && Array.isArray(d.reviews), 'Invalid saved history.');
+      for (const a of [...d.annotation_history, ...(d.annotation ? [d.annotation] : [])]) verifyReference(a);
+      if (d.extraction) d.model_exposed = true;
+      if (!Array.isArray(d.extraction_history)) d.extraction_history = d.extraction ? [d.extraction] : [];
+    }
+    docs = workspace.records; dirty = false; switchMode('annotation', false); selectDocument(docs[0]); message('Saved work restored. Aliases and device timestamps are self-reported, not authenticated signatures.');
+  }
+  async function importResults(file) {
+    assert(docs.length && docs.every(d => d.annotation), 'Save an annotation for every PDF before importing extraction results.');
+    assert(file && file.size <= 100 * 1024 * 1024, 'Choose a results file smaller than 100 MB.'); const value = JSON.parse(await file.text()); let entries;
+    if (value.schema_version === 'invoice-review-package/1') { Legacy.validatePackage(value); entries = value.records.map(r => ({ file_name: r.file_name, pdf_sha256: r.pdf.sha256, raw: r.raw, refined: r.refined, review_reasons: r.review_reasons })); }
+    else { assert(value.schema_version === 'invoice-extraction-results/1' && value.synthetic_only === true && Array.isArray(value.records) && value.records.length <= 5000, 'Choose an extraction-results file from the project owner.'); entries = value.records; }
+    const updates = [], seen = new Set();
+    for (const entry of entries) {
+      assert(/^[a-f0-9]{64}$/.test(entry.pdf_sha256) && entry.raw && entry.refined, 'Results need PDF hashes and raw/refined values.');
+      for (const f of A.FIELDS) for (const source of [entry.raw, entry.refined]) assert(source[f] == null || typeof source[f] === 'string' && source[f].length <= 2000 || typeof source[f] === 'number' && Number.isFinite(source[f]), 'Invalid extracted field type.');
+      assert(entry.review_reasons == null || Array.isArray(entry.review_reasons) && entry.review_reasons.every(r => r && typeof r.code === 'string'), 'Invalid review flags.');
+      const exact = docs.filter(d => d.pdf_sha256 === entry.pdf_sha256 && d.file_name === entry.file_name), candidates = exact.length ? exact : docs.filter(d => d.pdf_sha256 === entry.pdf_sha256);
+      if (!candidates.length) continue; assert(candidates.length === 1 && !seen.has(candidates[0].document_id), 'Ambiguous PDF/result match. Preserve original names and hashes.'); seen.add(candidates[0].document_id); updates.push([candidates[0], entry]);
+    }
+    assert(updates.length, 'No results matched these PDF hashes. Nothing changed.');
+    const resultsDigest = await hash(await file.arrayBuffer());
+    for (const [d, entry] of updates) { d.extraction = { import_id: crypto.randomUUID(), raw: Object.fromEntries(A.FIELDS.map(f => [f, entry.raw[f] ?? null])), refined: Object.fromEntries(A.FIELDS.map(f => [f, entry.refined[f] ?? null])), review_reasons: entry.review_reasons || [], imported_utc: new Date().toISOString(), results_file_sha256: resultsDigest }; d.extraction_history.push(d.extraction); d.model_exposed = true; }
+    dirty = true; switchMode('comparison', false); message(updates.length + ' result(s) matched by PDF hash. Annotations were not changed. Save work to keep the comparison.');
+  }
+  function saveReview() {
+    assert(selected?.annotation && selected.extraction, 'Import matching results first.'); assert($('comparison-attestation').checked, 'Check this comparison against the original PDF first.');
+    const alias = $('review-tester').value.trim(); assert(/^[A-Za-z0-9 _.-]{2,40}$/.test(alias), 'Enter your reviewer alias.'); reviewerAlias = alias;
+    const source = $('result-source').value, comparison = Object.fromEntries(A.FIELDS.map(f => [f, A.compareField(f, selected.annotation.fields[f], selected.extraction[source][f])]));
+    const differences = Object.values(comparison).filter(v => v.state !== 'same').length, note = $('review-note').value.trim();
+    const followUp = differences > 0 || A.FIELDS.some(f => selected.annotation.fields[f].status !== 'present') || selected.annotation.warnings.length > 0 || selected.extraction.review_reasons.some(r => r.code === 'suspected_duplicate');
+    assert(!followUp || note.length >= 5, 'Add a short note for differences, missing values or duplicate follow-up.');
+    selected.reviews.push({ reviewer_alias: alias, timestamp_utc: new Date().toISOString(), source, comparison, note, document_checked: true, annotation_id: selected.annotation.annotation_id || null, extraction_import_id: selected.extraction.import_id || null, annotation_timestamp_utc: selected.annotation.timestamp_utc, requires_follow_up: followUp, summary: followUp ? 'Follow-up required · ' + differences + ' differing/unclear field(s)' : 'All seven observations match', automatic_approval: false });
+    dirty = true; draft = false; $('comparison-attestation').checked = false; history(); message('Review saved separately. Save work to keep it. No invoice was approved or changed in the cloud.');
+  }
+  const guard = fn => (...args) => Promise.resolve().then(() => fn(...args)).catch(e => message(e.message || 'Could not complete this action.', true));
+  $('add-pdfs').addEventListener('click', () => $('pdf-files').click()); $('empty-add').addEventListener('click', () => $('pdf-files').click()); $('pdf-files').addEventListener('change', guard(e => addPDFs([...e.target.files])));
+  $('open-work').addEventListener('click', () => $('work-file').click()); $('work-file').addEventListener('change', guard(e => openWork(e.target.files[0]))); $('save-work').addEventListener('click', guard(saveWork)); $('save-annotation').addEventListener('click', guard(saveAnnotation));
+  $('export-csv').addEventListener('click', guard(exportCSV)); $('export-json').addEventListener('click', guard(exportJSON)); $('annotation-mode').addEventListener('click', () => switchMode('annotation')); $('comparison-mode').addEventListener('click', () => switchMode('comparison'));
+  $('import-results').addEventListener('click', () => $('results-file').click()); $('results-file').addEventListener('change', guard(e => importResults(e.target.files[0]))); $('result-source').addEventListener('change', () => { if (selected) renderComparison(); });
+    $('save-review').addEventListener('click', guard(saveReview)); $('edit-reference').addEventListener('click', () => switchMode('annotation')); $('input-format').addEventListener('change', () => { draft = true; for (const f of A.FIELDS) previewField(f); }); $('invoice-search').addEventListener('input', updatePicker);
+    $('review-note').addEventListener('input', () => { draft = true; }); $('comparison-attestation').addEventListener('change', () => { draft = true; });
+  $('invoice-select').addEventListener('change', () => { if (leaveDraft()) selectDocument(docs.find(d => d.document_id === $('invoice-select').value)); });
+  $('previous').addEventListener('click', () => { if (leaveDraft() && docs.indexOf(selected) > 0) selectDocument(docs[docs.indexOf(selected) - 1]); }); $('next').addEventListener('click', () => { if (leaveDraft() && docs.indexOf(selected) < docs.length - 1) selectDocument(docs[docs.indexOf(selected) + 1]); });
+  window.addEventListener('beforeunload', e => { if (dirty || draft) { e.preventDefault(); e.returnValue = ''; } });
+  window.InvoiceTesterApp = { addPDFs, openWork, importResults, saveAnnotation, saveReview, saveWork, truthExport, switchMode };
+})();
+</script>
+</body></html>

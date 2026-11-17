@@ -11,11 +11,12 @@ import zipfile
 
 from extract_invoice import ROOT, write_json
 from validate_saved_results import load_record
+from build_review_html import build as build_html
 
 sys.path.insert(0, str(ROOT / "src"))
 from invoice_validation import POLICY_VERSION, evaluate_records
 
-APP_FILES = ("index.html", "styles.css", "review-core.js", "app.js")
+APP_FILES = ("index.html",)
 
 
 def build_package(manifest):
@@ -59,7 +60,11 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
+    names = [Path(entry['pdf_path']).name for entry in manifest.get('records', [])]
+    if len(set(names)) != len(names):
+        raise ValueError('Annotation handoff needs distinct PDF filenames; split colliding names into separate batches.')
     package = build_package(manifest)
+    build_html()
     folder = ROOT / "private" / "review-kits" / package["package_id"]
     folder.mkdir(parents=True)
     package_path = folder / "review-package.private.json"
@@ -67,30 +72,42 @@ def main():
     if package_path.stat().st_size > 100 * 1024 * 1024:
         raise ValueError("review package exceeds 100 MB; split manifest into smaller batches")
     instructions = (
-        "PRIVATE SYNTHETIC-INVOICE REVIEW KIT\n\n"
-        "1. Extract this ZIP into a private folder.\n"
-        "2. Open index.html in a current desktop browser.\n"
-        "3. Choose Open review package and select review-package.private.json.\n"
-        "4. Enter a tester alias, inspect each PDF, and record real decisions.\n"
-        "5. Download checkpoints regularly and before closing. Browser reload loses unexported work.\n"
-        "6. Return the decision JSON privately to the project owner. Do not upload the kit or decisions to public GitHub.\n\n"
-        "No account, network or installation is needed. Mobile browsers vary: PDF preview may open separately.\n"
-        "This is offline, single-device review with checkpoint exchange, not a shared live database.\n"
-        "Never invent absent fields. Hold incomplete invoices. Duplicate clearing requires a reconciled package.\n"
-        "Reviewer aliases/timestamps are self-reported, not verified signatures. No review is a payment approval.\n"
+        "INVOICE TESTER - ANNOTATION FIRST\n\n"
+        "1. Extract this ZIP. Open Invoice Tester.html in a full desktop browser.\n"
+        "2. Choose Add PDFs and select the PDF files in invoices/.\n"
+        "3. Read each PDF, enter the seven values, or choose Not on invoice / Cannot read.\n"
+        "4. Enter your tester alias, confirm you checked the PDF, then Save annotation & next.\n"
+        "5. Use Save work before closing. Download truth table (CSV) or Export annotations (JSON) to return your references privately.\n"
+        "6. Only AFTER annotation, obtain extraction-results.private.json from the owner.\n"
+        "7. Open saved work, choose Compare Results, import results, and check Same/Different.\n\n"
+        "The HTML is self-contained: no CSS/JavaScript companion files, account, upload or installation.\n"
+        "Your original entries are preserved; common number/date formats are standardized separately.\n"
+        "Ambiguous entries need a format choice. Never invent absent values.\n"
+        "Keep all work, annotations and PDFs private. Nothing is automatically saved by the browser.\n"
+        "Mobile file viewers may not execute HTML; use a full browser. No review is payment approval.\n"
     )
-    archive = folder / "invoice-review-kit.private.zip"
+    # Keep model answers OUT of the first annotation handoff.
+    write_json(folder / "extraction-results.private.json", {
+        "schema_version": "invoice-extraction-results/1", "synthetic_only": True,
+        "records": [{"file_name": record["file_name"], "pdf_sha256": record["pdf"]["sha256"],
+                     "raw": record["raw"], "refined": record["refined"],
+                     "review_reasons": record["review_reasons"]} for record in package["records"]],
+    })
+    archive = folder / "invoice-annotation-kit.private.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as kit:
-        for name in APP_FILES:
-            kit.write(ROOT / "review-tool" / name, name)
-        kit.write(package_path, package_path.name)
+        kit.write(ROOT / "review-tool" / "index.html", "Invoice Tester.html")
+        for entry in manifest["records"]:
+            pdf = Path(entry["pdf_path"])
+            kit.write(pdf, 'invoices/' + pdf.name)
         kit.writestr("START-HERE.txt", instructions)
     digest = hashlib.sha256(package_path.read_bytes()).hexdigest()
     write_json(folder / "manifest.private.json", {"package_id": package["package_id"],
                "package_sha256": digest, "records": len(package["records"]),
                "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
-               "contains_original_expected_values": False, "tester_decisions_created": 0})
-    print("Review kit ready:", archive.relative_to(ROOT).as_posix())
+               "contains_original_expected_values": False, "tester_decisions_created": 0,
+               "annotation_kit_contains_model_results": False})
+    print("Annotation kit ready:", archive.relative_to(ROOT).as_posix())
+    print("Keep extraction-results.private.json separate until annotation is finished.")
     print("Invoices:", len(package["records"]), "Tester decisions created: 0")
 
 

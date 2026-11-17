@@ -8,4 +8,6 @@
 
 `validate_saved_results.py` replays the five saved DI/refined results against local validation policy without cloud calls or Ground Truth. It preserves originals and creates a new private tester-review queue. See `docs/VALIDATION_POLICY.md`.
 
-`build_review_kit.py` builds a private portable ZIP from a synthetic-only manifest, source PDFs and saved DI/refinement evidence. `check_review_decisions.cjs` verifies returned checkpoints against the exact original package and stores private results; no automatic writeback occurs. `report_pipeline_readiness.py` inspects saved component runs and explicitly reports that connected end-to-end evidence is not established. See `docs/REVIEW_TOOL.md` and `docs/PIPELINE_PROOF_PLAN.md`.
+`build_review_html.py` builds one standalone HTML from maintained template/CSS/JS sources, with CSP hashes. `build_review_kit.py` packages that HTML with original synthetic PDFs for annotation, withholding model results in a separate private file. `check_annotation_work.cjs` verifies returned reference/work JSON against original PDF identities and recomputes normalization/comparisons. `check_review_decisions.cjs` remains available for legacy version-1 checkpoint exports only. No automatic cloud writeback occurs.
+
+`report_pipeline_readiness.py` inspects saved component runs and explicitly reports that connected end-to-end evidence is not established. See `docs/REVIEW_TOOL.md`, `docs/DATA_NORMALIZATION.md`, and `docs/PIPELINE_PROOF_PLAN.md`.

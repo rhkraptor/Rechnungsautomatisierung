@@ -35,9 +35,11 @@ EXP-01 now provides a standard-library Python extraction runner and offline test
 
 ## Portable tester review
 
-The [offline browser app](review-tool/README.md) supports private invoice packages, original PDF/text evidence, raw/refined/reviewed fields, corrections, holds, duplicate findings, search, pagination and checkpoint exchange. The tester extracts a privately shared ZIP, opens `index.html` locally, and imports its package. No account, server, installation or external network is needed. Public app code contains no project invoices; private packages and decisions must never be published. Read the [review handoff guide](docs/REVIEW_TOOL.md) before use.
+The [offline browser app](review-tool/README.md) now uses a simple two-step workflow: **Create Ground Truth**, then **Compare Results**. The original PDF stays beside a blank seven-field annotation form. Testers can load PDFs directly, record present/missing/unreadable values, and export a truth table as CSV/JSON. After annotation, separately imported raw/refined extraction results show **Same**, **Different** or **Needs attention** per field.
 
-Developer verification includes a 1,000-record queue test and simulated-DOM tests. Actual browser/PDF and physical mobile compatibility remain unverified because Chrome launch failed in the agent environment; complete a tester-device smoke test before relying on the handoff. This is portable single-device work with conflict-aware checkpoint exchange, not simultaneous multiuser synchronization or authenticated audit signing.
+The app is a single self-contained HTML file with embedded CSS/JavaScript, addressing the observed missing-assets failure in the first version. It needs no account, server, installation or network. Original entries and standardized values are preserved separately; common European/English number/date formats are accepted and ambiguities require confirmation. Read [normalization rules](docs/DATA_NORMALIZATION.md) and the [review handoff guide](docs/REVIEW_TOOL.md). The annotation ZIP excludes model results and existing workbook answers; all private work/annotation/results files must remain outside public Git.
+
+Developer verification includes 1,000-document import and simulated-DOM tests executing the actual standalone scripts with CSP hash checks. Native browser/PDF and physical mobile behavior remain unverified in the restricted agent environment; complete a tester-device smoke test. Version-2 work files support sequential handoff, not automatic simultaneous multiuser merging or authenticated signatures. No new human references or project review decisions have been generated automatically.
 
 ## Connected pipeline proof
 

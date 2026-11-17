@@ -15,6 +15,7 @@
 !/docs/VALIDATION_POLICY.md
 !/docs/REVIEW_TOOL.md
 !/docs/PIPELINE_PROOF_PLAN.md
+!/docs/DATA_NORMALIZATION.md
 !/config/
 /config/*
 !/config/.env.example
@@ -29,6 +30,8 @@
 !/scripts/build_review_kit.py
 !/scripts/check_review_decisions.cjs
 !/scripts/report_pipeline_readiness.py
+!/scripts/build_review_html.py
+!/scripts/check_annotation_work.cjs
 !/src/
 /src/*
 !/src/README.md
@@ -43,12 +46,15 @@
 !/tests/test_review_package.py
 !/tests/test_review_core.cjs
 !/tests/test_review_app.cjs
+!/tests/test_annotation_core.cjs
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html
 !/review-tool/styles.css
 !/review-tool/review-core.js
 !/review-tool/app.js
+!/review-tool/annotation-core.js
+!/review-tool/template.html
 !/review-tool/README.md
 !/powerautomate/
 /powerautomate/*

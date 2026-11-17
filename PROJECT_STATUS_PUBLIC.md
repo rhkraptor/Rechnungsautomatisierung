@@ -1,6 +1,6 @@
 # Public project status
 
-Report version: 0.9.0
+Report version: 1.0.0
 
 Updated: 2026-11-17
 
@@ -22,10 +22,10 @@ This report contains public milestones only. It does not reproduce internal asse
 | EXP-03 bounded batch | Completed and locally replay-verified | Four DI analyses and four capped LLM requests; baseline 23/28 observations matched, refined 28/28; no automatic retries |
 | Local validation policy v0.1 | Implemented and replayed | All seven fields mandatory; tester review for disagreements; supplier/invoice-number suspected-duplicate flags |
 | Five-fixture policy replay | Completed locally | Five review-required records; missing mandatory number and duplicate pair also flagged; zero cloud calls or automatic approvals |
-| Portable tester-review tool | Implemented and privately packaged | Offline PDF/text evidence, field review, holds, duplicate findings, private checkpoint import/export; no actual tester decisions generated |
-| Review scale/interaction tests | Passed with limits | 1,000-record queue pagination and simulated-DOM checks; real-browser/mobile QA remains unverified due agent Chrome launch failures |
+| Annotation-first tester tool v2 | Implemented and privately packaged | One self-contained HTML; direct PDF viewer, blank human-reference form, CSV/JSON truth export, then normalized Same/Different comparison against separately imported predictions |
+| Review scale/interaction tests | Passed with limits | 1,000-document import and simulated-DOM standalone-script/CSP verification; real-browser/PDF/mobile QA still requires tester-device confirmation |
 | Connected pipeline evidence plan | Prepared; live chain not proven | Outlook, Power Automate and SharePoint receipts still absent; read-only CLI assessment has no active connection profile |
-| Combined offline suite | Passed | Forty-four Python tests and thirteen JavaScript tests; no hosted inference performed by tests |
+| Combined offline suite | Passed | Forty-five Python tests and thirty-one JavaScript tests; no hosted inference performed by tests |
 
 The supplier name was present in a separate address-recipient field, while the primary supplier-name field selected a document heading. Raw extraction and expected values were preserved privately; no fallback was applied and the mismatch remains. The run took approximately 10.35 seconds including discovery, authentication, polling, and comparison; this is not an extraction-only latency benchmark. One invoice does not establish general accuracy. Entra-token extraction previously returned HTTP 401; its cause is unresolved.
 
@@ -41,7 +41,11 @@ Batch LLM usage was 2,269 prompt tokens and 1,090 completion tokens (3,359 total
 
 The user selected all seven tested fields as mandatory, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier plus invoice number without deletion/rejection. These choices are implemented as local policy v0.1. Replay uses saved source evidence and extracted values, not Ground Truth, and produced five review-required records because all five have supplier-name disagreements; the missing-number fixture and both duplicate-group members have additional flags. Correct refined values remain preserved. Full automation is the long-term objective; no automatic approval or actual review resolution has occurred. Numerical confidence thresholds remain undecided.
 
-The portable app and initial five-invoice private kit are prepared. Packages contain synthetic source documents and whitelisted evidence, excluding Ground Truth answers, credentials, resource metadata and original local paths. Tester aliases/timestamps are self-reported; exports are package-bound and conflict-checked, not authenticated signatures. No server or new cloud resource was created, and no new billable inference calls were made. A desktop smoke test and actual reviewer decisions remain pending; physical mobile behavior has not been verified.
+The first UI was observed without styling or working scripts in a user screenshot. Version 2 removes runtime companion-file dependencies by embedding CSS/JavaScript into one HTML with verified CSP hashes. The workflow is simplified to source-PDF annotation first and comparison second. The annotation handoff contains five original synthetic PDFs but no model results or old workbook answers; the owner supplies predictions separately afterward. No human references or real project reviews have been auto-generated.
+
+Human raw entries, selected format and normalized values are preserved independently. Common European/English number/date styles are accepted; ambiguity is flagged instead of guessed. Explicit absence can agree with a null prediction while still failing required-field completeness, and unreadable/ambiguous references are not counted as matches. Reference revisions after results are available are marked post-exposure. Original extraction and historical experiment metrics remain unchanged. Ground Truth remains outside model input. Structured reference/work JSON is authoritative; CSV is a spreadsheet view with original/status columns and formula/leading-zero protections.
+
+Work files preserve PDFs, reference/extraction snapshots and actual review records for sequential handoff. They are not automatically merged across concurrent testers and are not authenticated signatures or tamper-proof audit records. Aliases/device clocks/attestations are self-reported. The legacy version-1 checkpoint checker remains separate. No new server, cloud resource or billable call was introduced. A real desktop/PDF smoke test and actual annotations/reviews remain pending; physical mobile behavior is unverified.
 
 The connected pipeline plan requires fresh, correlated receipts for Outlook intake, Power Automate orchestration, DI, LLM, validation, SharePoint draft persistence, actual review and authorized writeback. Existing component outputs do not prove this chain. Read-only Power Platform connection listing could not run without an active profile in the agent context; target configuration and actual connector licenses/DLP/runtime compatibility remain unknown. Storage/mailbox integration has not started. Next: tester-device smoke test and private review, then read-only target/connection verification and separate approval for cloud changes/new calls.
 

@@ -22,7 +22,7 @@ flowchart LR
     J --> G
 ```
 
-The offline package/checkpoint handoff is an explicit human boundary, not hidden automatic connectivity. A future authenticated hosted reviewer could replace it, but is not required or provisioned now. No payment or accounting-posting stage is included.
+The offline work-file handoff is an explicit human boundary, not hidden automatic connectivity. Version 2 creates human reference annotations from source PDFs before model results are exposed, then compares predictions in a separate phase. The reference CSV/JSON is evaluation input only: it must never enter DI/LLM inference payloads. Freeze its PDF hashes, normalization version and annotation timestamps before any new evaluation run; later edits remain separately versioned/post-exposure. The existing related fixtures do not become independent test data merely because references are re-annotated. A future authenticated hosted reviewer could replace file exchange, but is not provisioned now. No payment or accounting-posting stage is included.
 
 ## Read-only assessment findings and remaining gates
 
@@ -79,7 +79,7 @@ The test set is five PDFs with seven fields each, not seven invoices. The known 
 
 ## Execution order after the current scope
 
-1. Tester performs the offline app/device smoke test and returns actual private decisions.
+1. Tester performs the standalone app/device smoke test, annotates original PDFs without model answers, and saves actual private reference JSON/work. Keep the separate extraction-results file withheld until annotation is complete. Review comparison is a second phase after actual extraction; no reference values go to inference.
 2. Identify target environment/site/library/list/mailbox folder and inventory existing connector state read-only. Confirm licenses, DLP, parameters and validation runtime.
 3. Prepare an exact proposed flow/schema/configuration diff for review. Explain resource/list/flow changes and any costs before executing them; do not create new sites or mailboxes.
 4. Approve an explicit connected-run call budget and any permitted configuration changes.
