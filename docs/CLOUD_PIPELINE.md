@@ -1,0 +1,85 @@
+# OneDrive and Lists POC implementation
+
+## Scope and actual state
+
+The selected POC uses the owner's existing university OneDrive for PDFs/evidence and a dedicated personal Microsoft List for structured records. No new site, mailbox, Azure resource, app registration or hosting service is created. This is personal-account-owned storage with explicit team sharing, not a managed team site. SharePoint-backed personal Lists still need actual connector/API compatibility tests.
+
+The repository implements a Graph storage provisioner, register schema, stopped Power Automate definition generator, private configuration binder and offline cloud-receipt replay. These are **local implementation artifacts, not a deployed or tested cloud pipeline**. The agent's Graph-token discovery failed because its process could not decrypt the existing Azure CLI authentication cache. Earlier PAC authentication also encountered access-policy rejection. Browser access does not confer API authorization.
+
+The existing POC flow remains unchanged. It is an authenticated HTTP-request trigger followed by an Outlook email-send action; it is not invoice intake. Browser screenshots establish an Outlook connection and access to a simple personal List, not successful invoice processing or premium entitlement.
+
+## Storage change
+
+```text
+University OneDrive / My files
+└── DF-Invoice-Automation/
+    ├── 01-Invoices/     Original synthetic PDFs, named by record ID
+    ├── 02-Evidence/     DI responses, source-only LLM requests and completions
+    ├── 03-Review/       Private review handoffs
+    └── 04-Exports/      Private snapshots
+
+Personal Microsoft List: DF-Invoice-Register
+```
+
+The register includes seven header fields, RecordId, source SHA-256, duplicate key, source document ID/link, original filename, native run ID, raw/refined JSON, validation/review JSON and processing status. Amounts/dates are canonical text to preserve exact values; richer display columns can follow. All seven business fields remain nullable during ingestion so a missing-number invoice can be recorded and routed for review. RecordId is required, unique and indexed. The existing exploratory List is preserved.
+
+No sharing permissions are changed by the scripts. Review folder/list permissions separately; folder access does not grant list access. Sync only the dedicated data folder if desired; never share the technical workspace, authentication cache or Git metadata. Cloud processing must not rely on the developer's PC staying online.
+
+## Reproducible commands
+
+Use existing Python and Azure CLI; no new dependency installation is required. Run from the project workspace.
+
+```powershell
+# Read-only discovery, using the existing workspace-local Azure login cache.
+python -B scripts/setup_cloud_storage.py
+
+# Authorized additive change: dedicated folders and a new personal invoice register.
+python -B scripts/setup_cloud_storage.py --apply
+
+# Generate a stopped, inference-disabled definition and register schema.
+python -B scripts/build_cloud_flow.py
+```
+
+The storage command uses an existing process-supplied `DF_GRAPH_ACCESS_TOKEN` if present, otherwise asks the existing Azure CLI session for a Graph token in memory. Never put tokens in command arguments, files, Git, chat, or screenshots. The script does not log in, scrape browser sessions, request consent, register applications or weaken policy. Failed authentication/permission checks stop execution and produce a private report. Do not retry denied sign-in flows as a workaround.
+
+Graph list creation requires an authorized permission such as delegated `Sites.Manage.All`; a browser's list-creation permission is not a grant of this application scope. No script grants it. A Graph 403 may require an approved administrative route, or configuring the same personal List through the already permitted browser/SharePoint connector. Private-site IDs are derived only from the authenticated owner's existing business drive; unrelated course sites are never searched or selected. Existing same-name storage is reused only after shape/schema checks, not overwritten. Interrupted additive setup can leave partial resources; inspect the report before rerunning. There are no automatic HTTP retries or rollback deletions.
+
+Copy `config/cloud-flow.example.json` under `private/` and populate only verified existing targets/connections. Do not add keys. Then:
+
+```powershell
+python -B scripts/bind_cloud_flow.py --storage-targets <private-targets-json> --config <private-config-json>
+```
+
+The generated definition is WDL plus connection references. **It is not a Power Automate import ZIP or an ARM deployment.** Deploy/bind it through authorized Power Automate tooling, or use a privately exported native package as the basis for platform-specific packaging. Connector action schemas, parameter support and the tenant validator must accept it first. Do not call undocumented management endpoints or mistake `pac solution import` for standalone flow-JSON import. The Power Automate Management connector offers flow creation but still needs authorized authentication and a valid environment/connection context.
+
+DIKey/LLMKey are secure-string parameters with no default values. Supply them through an approved secret-management/deployment mechanism; the binder never reads or writes service keys. Never paste keys into ordinary Compose actions or a public definition. Secure inputs/outputs are requested for document/API steps, and no automatic emails, sharing links or payments are sent. Verify run-history protection in the actual tenant before activation.
+
+This draft uses HTTP actions to preserve the tested DI/LLM request parameters. These require a license covering premium HTTP features and tenant DLP approval; ordinary Microsoft 365 access is insufficient evidence. Verify the actual trial/license and expiry before activation. See [Microsoft licensing guidance](https://learn.microsoft.com/en-us/power-automate/assign-user-license-service-principal-flow).
+
+## Flow behaviour and bounded live test
+
+The user's initial connected-test budget is up to five DI analyses and five GPT refinements, each refinement capped at 1,024 completion tokens, without automatic retries. The new flow is stopped and `EnableInference` defaults to false. After successful tenant checks, use a dedicated existing mail folder, explicit test sender and subject marker `[DF-SYNTHETIC]`. Only genuinely synthetic, non-inline PDFs up to 20 MB are eligible; the marker is a routing guard, not a content classifier.
+
+The draft reserves a register record before processing. With one trigger run and one attachment processed at a time, existing reservations count against a lifetime limit of at most five records. A reserved/failed record consumes its slot. Duplicate message/attachment intake is skipped; neither failed analysis nor refinement is retried automatically. Do not delete reservations, clone/activate another copy, raise the limit or clear the register to replay a consumed budget. The guard assumes one authorized writer; it is not a distributed quota service or a future production throughput limit.
+
+Sequence: Outlook attachment → OneDrive original → existing DI `prebuilt-invoice` (API 2024-11-30, de-DE, page 1) → bounded trusted-host status polling → saved DI response → saved source-only request → existing GPT-5 mini strict-schema response → saved completion → provisional cloud checks → personal List review queue. Incomplete/refused/failed stages are blocked. Source prompts never read the workbook or human reference exports.
+
+Native checks cover missing values, raw/refined differences, literal evidence presence and suspected duplicate keys; previous matching records are returned to review. They intentionally do **not** claim exact parity with Python's date, decimal, normalization and grounding rules. Every extracted record remains review-required. A native cloud-ready equivalent of the full policy, source hashing, complete duplicate annotations and verified review writeback remain implementation/validation gates before calling the chain fully automated. Original files are never deleted. No payment approval is implemented.
+
+## Review handoff and proof
+
+Download/sync the dedicated project folder and privately export the register as JSON (Graph list items with `fields`, or equivalent records). Then:
+
+```powershell
+python -B scripts/collect_cloud_review.py --register-export <private-register-json> --project-folder <dedicated-project-folder> --synthetic-only
+```
+
+This verifies saved request/content/schema/grounding, computes local PDF hashes and replays the complete local policy across the exported batch, including both members of duplicate groups. Missing or tampered receipts are reported as incomplete. It produces a private extraction-results file compatible with the offline tester; original filenames and hashes match annotations. It does not call DI/LLM, modify the List or pretend that downloaded artifacts prove the native run's byte-level linkage. Actual native run receipts must link intake, stored PDF, calls and list item. Manually corrected references remain post-exposure and separately versioned.
+
+Follow `docs/TESTER_GUIDE.md` for annotation/review. Actual returned reviews require owner-side verification before any writeback. **Automatic review writeback is not implemented.** The current boundary is an explicit private file handoff; fully cloud-hosted exact validation/review is future work.
+
+## Verification and sources
+
+Run `python -B -m unittest discover -s tests -v`. New offline tests cover read-only versus additive setup, safe reuse, schema mismatch, foreign-host refusal, no unrelated-site provisioning, persistent-budget ordering, no inference retries, secure flow state, private binding, and rejection of tampered/missing receipts. They do not establish cloud API permissions, successful flow import, DLP approval, licensing, live connector functionality or end-to-end success.
+
+Official references: [Graph list creation and permissions](https://learn.microsoft.com/en-us/graph/api/list-create?view=graph-rest-1.0), [drive item metadata](https://learn.microsoft.com/en-us/graph/api/driveitem-get?view=graph-rest-1.0), [Outlook connector operations](https://learn.microsoft.com/en-us/connectors/office365/), [OneDrive connector and cross-drive limitations](https://learn.microsoft.com/en-us/connectors/onedriveforbusiness/), [SharePoint connector](https://learn.microsoft.com/en-us/connectors/sharepoint/), [Power Automate Management connector](https://learn.microsoft.com/en-us/connectors/flowmanagement/), [HTTP asynchronous behaviour](https://learn.microsoft.com/en-us/azure/connectors/connectors-native-http).

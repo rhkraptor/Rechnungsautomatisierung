@@ -1,3 +1,7 @@
+# Updated POC implementation
+
+The current selected storage is the existing owner university OneDrive plus a personal Microsoft List. See [CLOUD_PIPELINE.md](CLOUD_PIPELINE.md) for scripts, the stopped flow draft and deployment blockers. The shared-site route below is the earlier reference design; it does not require creating or using an unrelated site. Native full-policy parity and review writeback are not complete.
+
 # Connected pipeline demonstration and evidence plan
 
 ## Current truth

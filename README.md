@@ -5,17 +5,18 @@ A university Digital Factory project exploring AI-assisted invoice processing wi
 ## Proposed architecture
 
 ```text
-Outlook attachments -> Power Automate -> SharePoint source storage
-                                      -> Azure Document Intelligence
-                                      -> Validation and review
-                                      -> SharePoint invoice register
+Existing Outlook mailbox -> Power Automate -> University OneDrive PDFs
+                                          -> Azure Document Intelligence
+                                          -> GPT-5 mini refinement
+                                          -> Validation and tester review
+                                          -> Personal Microsoft List register
 ```
 
-Power Automate is the primary workflow environment. Python will support automated validation and tests; PowerShell and Azure CLI will support reproducible configuration and diagnostics where practical. These integrations are planned and have not been demonstrated by this repository.
+Power Automate is the primary workflow environment. Python will support automated validation and tests; PowerShell and Azure CLI will support reproducible configuration and diagnostics where practical. Existing DI/LLM component experiments have evidence; the connected cloud pipeline is not deployed or demonstrated. See the [cloud implementation guide](docs/CLOUD_PIPELINE.md).
 
 ## Status
 
-Repository preparation and public documentation are available. No extraction API, connector integration, or end-to-end workflow is verified here. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
+Repository preparation and public documentation are available. DI extraction and hosted refinement have saved component evidence. Connector integration and the connected end-to-end workflow remain unverified. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
 
 ## Development setup
 
@@ -23,7 +24,7 @@ Repository preparation and public documentation are available. No extraction API
 2. Read [publication rules](docs/PUBLICATION.md). All new paths are ignored until individually reviewed and explicitly allowlisted.
 3. For future local configuration, copy `config/.env.example` to a private `.env` file. Supply settings locally through environment variables or an approved secret store. The template is documentation only; no dotenv loader is included.
 4. Use synthetic inputs only. Keep raw responses, authentication data, resource identifiers, and detailed evidence outside public tracking.
-5. Verify permissions and licensing before testing services. Use an existing authorized SharePoint site and mailbox. Explain intended cloud changes before executing them.
+5. Verify permissions and licensing before testing services. Use the existing authorized university mailbox and owner storage; do not create a new site. Explain intended cloud changes before executing them.
 
 EXP-01 now provides a standard-library Python extraction runner and offline tests. See [the experiment guide](docs/EXP-01.md). Run `python -B -m unittest discover -s tests -v` for offline tests; these do not call Azure. No packages need to be installed. Cloud extraction has not yet succeeded in the agent environment.
 
@@ -45,7 +46,7 @@ Developer verification includes 1,000-document import and simulated-DOM tests ex
 
 For immediate review using existing references and extractions, see the [tester quick guide](docs/TESTER_GUIDE.md). The private ready-review package includes embedded PDFs and opens directly in comparison mode; workbook imports are labelled separately from new human annotations. A separate app-only ZIP contains no invoice data. For a new chat, start with the [session handoff](docs/SESSION_HANDOFF.md).
 
-The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Automate, existing DI/LLM resources, validation, private tester review and existing SharePoint storage/writeback. Existing component runs are verified; the connected Outlook/Power Automate/SharePoint chain is not. No live cloud configuration or new model calls were performed for the review-tool step. Environment connections, licensing/DLP, validation execution path and a fresh call budget are gates before a genuine five-invoice end-to-end demonstration.
+The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Automate, existing DI/LLM resources, validation, private tester review and existing SharePoint storage/writeback. The current POC selects university OneDrive plus a personal Microsoft List. Existing component runs are verified; the connected cloud chain is not. Local Graph provisioning, stopped-flow generation/private binding and receipt replay are now implemented. Graph discovery stopped at an authentication-cache decryption failure; no cloud resources were changed or inference calls made. Native full-policy parity and review writeback remain pending. Environment connections, licensing/DLP, validation execution path and a fresh call budget are gates before a genuine five-invoice end-to-end demonstration.
 
 ## Layout
 

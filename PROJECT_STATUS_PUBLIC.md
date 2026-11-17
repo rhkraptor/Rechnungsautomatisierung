@@ -1,6 +1,6 @@
 # Public project status
 
-Report version: 1.1.0
+Report version: 1.2.0
 
 Updated: 2026-11-17
 
@@ -14,9 +14,9 @@ This report contains public milestones only. It does not reproduce internal asse
 | EXP-01 reproducible runner | Implemented locally | Standard-library Python; read-only discovery, analysis, private evidence, seven-field comparison |
 | Azure Document Intelligence extraction | Verified for one synthetic single-page invoice | User-terminal run with environment-supplied key completed analysis; agent authentication/network restrictions remain |
 | EXP-01 Ground Truth comparison | 6 of 7 fields matched; overall mismatch | Supplier name was misclassified; invoice ID, both dates, subtotal, tax, and total matched |
-| SharePoint integration | Not verified | No successful read/write run evidenced here |
-| Outlook intake | Not verified | No successful trigger/attachment run evidenced here |
-| Power Automate orchestration | Not verified | No successful connector or end-to-end run evidenced here |
+| Personal List browser access | Observed | A basic existing personal list is readable; invoice-register API/connector writes remain unverified |
+| Outlook intake | Not verified | Browser shows an existing connected Outlook connection; no successful invoice trigger/attachment run evidenced |
+| Power Automate orchestration | Not verified | Existing authenticated HTTP-trigger/email-send POC inspected; no recent runs shown, new invoice flow not deployed |
 | EXP-01 offline tests | Passed | Ten tests of comparison, workbook parsing, and mocked HTTP behavior; not live Azure evidence |
 | EXP-02 hosted refinement | Verified on the same exploratory invoice | Existing GPT-5 mini deployment; baseline 6/7 fields matched, source-grounded refinement 7/7; original baseline preserved |
 | EXP-03 bounded batch | Completed and locally replay-verified | Four DI analyses and four capped LLM requests; baseline 23/28 observations matched, refined 28/28; no automatic retries |
@@ -27,7 +27,7 @@ This report contains public milestones only. It does not reproduce internal asse
 | Connected pipeline evidence plan | Prepared; live chain not proven | Outlook, Power Automate and SharePoint receipts still absent; read-only CLI connection listing blocked by missing environment selection |
 | Existing-reference review package | Built and source-hash checked | Five PDFs, imported workbook references and saved raw/refined values; zero new human annotations or reviews; private distribution only |
 | Tester and session guides | Prepared | Current-review and future annotation-first handoffs; public app-only ZIP separated from private data bundle; other chats must explicitly read the published status |
-| Combined offline suite | Passed | Forty-five Python tests and thirty-three JavaScript tests; no hosted inference performed by tests |
+| Combined offline suite | Passed | Sixty-one Python tests and thirty-three previously passed JavaScript tests; no hosted inference performed by tests |
 
 The supplier name was present in a separate address-recipient field, while the primary supplier-name field selected a document heading. Raw extraction and expected values were preserved privately; no fallback was applied and the mismatch remains. The run took approximately 10.35 seconds including discovery, authentication, polling, and comparison; this is not an extraction-only latency benchmark. One invoice does not establish general accuracy. Entra-token extraction previously returned HTTP 401; its cause is unresolved.
 
@@ -49,6 +49,11 @@ Human raw entries, selected format and normalized values are preserved independe
 
 Work files preserve PDFs, reference/extraction snapshots and actual review records for sequential handoff. They are not automatically merged across concurrent testers and are not authenticated signatures or tamper-proof audit records. Aliases/device clocks/attestations are self-reported. The legacy version-1 checkpoint checker remains separate. No new server, cloud resource or billable call was introduced. A real desktop/PDF smoke test and actual annotations/reviews remain pending; physical mobile behavior is unverified.
 
-The connected pipeline plan requires fresh, correlated receipts for Outlook intake, Power Automate orchestration, DI, LLM, validation, SharePoint draft persistence, actual review and authorized writeback. Existing component outputs do not prove this chain. Latest read-only Power Platform checks found an authenticated profile but no selected environment. Connection listing was blocked and environment discovery did not finish within the observation window; target configuration and actual connector licenses/DLP/runtime compatibility remain unknown. Storage/mailbox integration has not started. Next: tester-device smoke test and private review, then read-only target/connection verification and separate approval for cloud changes/new calls.
+The connected pipeline plan requires fresh, correlated receipts for Outlook intake, Power Automate orchestration, DI, LLM, validation, SharePoint draft persistence, actual review and authorized writeback. Existing component outputs do not prove this chain. Latest read-only Power Platform checks found an authenticated profile but no selected environment. Connection listing was blocked and environment discovery did not finish within the observation window; target configuration and actual connector licenses/DLP/runtime compatibility remain unknown. At that assessment stage, storage/mailbox integration had not started. The subsequent implementation update below supersedes its storage choice and authorization status; no live connection success is implied.
 
 Publishing this report requires separate approval. It becomes retrievable through GitHub only after an approved commit and push; local preparation does not publish it. Future updates must cite only sanitized, shareable milestone evidence and must not include raw API output or private references.
+
+
+The selected POC storage design is owner university OneDrive plus a personal Microsoft List, avoiding unrelated shared sites and creating no new site. Local implementation now includes safe Graph discovery/additive provisioning, register schema, a stopped/inference-disabled native-flow draft, private binding and saved-cloud-receipt replay. The definition is not an import package and has not passed the tenant validator. Initial native checks are provisional; exact date/decimal/grounding parity, native PDF hashing and actual review writeback remain pending.
+
+The attempted read-only Graph discovery failed before any API/storage changes because the agent could not decrypt the existing Azure CLI cache. Separate PAC sign-in attempts encountered user-interaction/access-policy restrictions. Browser availability does not establish API access, connector licensing or DLP approval. A fresh maximum of five DI analyses and five 1,024-completion-token refinements, without automatic retries, is approved for the connected test; zero have been consumed in this implementation step. No folders, lists, flows, sites, mailboxes or Azure resources were created by this step. Next: run scoped storage setup from the owner?s authenticated terminal, then validate connector binding/import and secret handling before any activation.

@@ -1,3 +1,7 @@
+# Current POC storage decision
+
+The selected implementation uses existing university OneDrive for synthetic invoice PDFs/evidence and an owner personal Microsoft List for structured records. Power Automate remains the orchestrator, with existing DI and GPT-5 mini components. See [cloud implementation](CLOUD_PIPELINE.md). A shared authorized project site remains a possible later migration target, not a requirement to create a site now. Personal ownership, separate folder/list sharing and connector compatibility are explicit limitations. The native cloud draft is not deployed and the full chain is not proven.
+
 # Architecture and validation scope
 
 ## Proposed flow
