@@ -1,6 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const A = require('../review-tool/annotation-core.js');
+test('workbook references preserve normalization without inventing human attestations', () => {
+  const fields = Object.fromEntries(A.FIELDS.map(f => [f, { input: '', status: 'missing', format: 'auto' }]));
+  fields.InvoiceTotal = { input: '119,00', status: 'present', format: 'de-DE' };
+  const a = A.importedReference(fields, { kind: 'existing_workbook', sha256: 'a'.repeat(64) });
+  assert.equal(a.fields.InvoiceTotal.normalized, '119'); assert.equal(a.reviewer_alias, '');
+  assert.equal(a.document_checked, false); assert.equal(a.origin, 'imported_reference');
+  A.verifyReference(a);
+  assert.throws(() => A.verifyReference({ ...a, document_checked: true }));
+  assert.throws(() => A.verifyReference({ ...a, source: {} }));
+  assert.throws(() => A.importedReference(fields, { kind: 'existing_workbook', sha256: 'invalid' }));
+});
 test('common European and English amount formats normalize without losing input', () => {
   for (const input of ['1.234,56', '1,234.56', '1234,56', '1 234,56 EUR', '€ 1234.56', "1'234.56"]) {
     const r = A.normalize('InvoiceTotal', input); assert.equal(r.value, '1234.56', input); assert.equal(r.input, input);

@@ -19,7 +19,7 @@
     }
     const i = docs.indexOf(selected); $('position').textContent = (i + 1) + ' of ' + docs.length;
     $('previous').disabled = i <= 0; $('next').disabled = i >= docs.length - 1;
-    $('progress-text').textContent = docs.filter(d => d.annotation).length + ' of ' + docs.length + ' annotated'; $('save-work').disabled = !docs.length;
+    $('progress-text').textContent = docs.filter(d => d.annotation).length + ' of ' + docs.length + ' references · ' + docs.filter(d => d.reviews.length).length + ' reviewed'; $('save-work').disabled = !docs.length;
   }
   const draftFields = () => Object.fromEntries(A.FIELDS.map(f => [f, { input: $('input-' + f).value, status: $('status-' + f).value, format: $('input-format').value }]));
   function previewField(f) {
@@ -53,14 +53,14 @@
       const row = el('tr'); row.append(el('td', LABELS[f]), el('td', reference), el('td', result ? A.clean(result[f]) || 'Missing' : '—'));
       const badge = el('td'); badge.append(el('span', c.label, 'match ' + c.state)); row.append(badge); $('comparison-rows').append(row);
     }
-    $('comparison-summary').textContent = result ? same + ' same · ' + different + ' different' + (unknown ? ' · ' + unknown + ' need attention' : '') : 'Save annotations first, then import extraction results.';
+    $('comparison-summary').textContent = (selected.annotation?.origin === 'imported_reference' ? 'Existing workbook reference (not a new annotation). ' : '') + (result ? same + ' same · ' + different + ' different' + (unknown ? ' · ' + unknown + ' need attention' : '') : 'Save annotations first, then import extraction results.');
     const missing = A.FIELDS.filter(f => selected.annotation?.fields[f]?.status === 'missing');
     $('comparison-flags').textContent = (missing.length ? 'Not shown: ' + missing.map(f => LABELS[f]).join(', ') + '. Agreement on absence does not satisfy mandatory-field completeness. ' : '') + (selected.annotation?.warnings || []).join(' ') + (selected.extraction?.review_reasons?.some(r => r.code === 'suspected_duplicate') ? ' Potential duplicate: check with the project owner. No record is deleted or approved.' : '');
     $('review-tester').value = reviewerAlias; $('review-note').value = ''; $('comparison-attestation').checked = false; $('save-review').disabled = !result || !selected.annotation;
   }
   function history() {
     $('history-list').replaceChildren();
-    for (const item of selected.annotation_history) $('history-list').append(el('li', 'Annotation · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + (item.model_results_exposed ? ' · after result exposure' : ' · before result exposure')));
+    for (const item of selected.annotation_history) $('history-list').append(el('li', item.origin === 'imported_reference' ? 'Existing workbook reference imported · ' + item.timestamp_utc + ' · not newly checked by a tester' : 'Annotation · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + (item.model_results_exposed ? ' · after result exposure' : ' · before result exposure')));
     for (const item of selected.reviews) $('history-list').append(el('li', 'Review · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + ' · ' + item.summary + (item.note ? ' · ' + item.note : '')));
     $('history-title').textContent = 'Saved history (' + $('history-list').children.length + ')';
   }
@@ -99,7 +99,7 @@
   }
   function saveWork() {
     if (draft && !window.confirm('Current form edits are not saved as an annotation/review. Download only recorded work?')) return;
-    download({ schema_version: 'invoice-tester-workspace/2', normalization_version: '1', synthetic_only: true, saved_utc: new Date().toISOString(), records: docs }, 'invoice-tester-work.private.json'); dirty = false;
+    download({ schema_version: 'invoice-tester-workspace/2', normalization_version: '1', synthetic_only: true, preferred_mode: mode, saved_utc: new Date().toISOString(), records: docs }, 'invoice-tester-work.private.json'); dirty = false;
     message('Work download requested. Keep the file privately and verify it was saved. Open it here to continue on another device.');
   }
   function truthExport() {
@@ -114,8 +114,7 @@
     download('\ufeff' + rows.map(row => row.map(A.csvCell).join(',')).join('\r\n'), 'invoice-ground-truth.private.csv', 'text/csv;charset=utf-8'); message('Truth table downloaded. Original entries and missing/unreadable statuses are included; JSON remains authoritative.');
   }
   function verifyReference(a) {
-    const normalized = A.annotation(a.fields, a.reviewer_alias, a.document_checked, a.model_results_exposed);
-    for (const f of A.FIELDS) assert(normalized.fields[f].normalized === a.fields[f].normalized && normalized.fields[f].error === a.fields[f].error, 'Stored values differ from original entries. Keep the file and ask the owner to check it.');
+    A.verifyReference(a);
   }
   async function openWork(file) {
     if (!file || !leaveDraft()) return;
@@ -146,7 +145,7 @@
       if (d.extraction) d.model_exposed = true;
       if (!Array.isArray(d.extraction_history)) d.extraction_history = d.extraction ? [d.extraction] : [];
     }
-    docs = workspace.records; dirty = false; switchMode('annotation', false); selectDocument(docs[0]); message('Saved work restored. Aliases and device timestamps are self-reported, not authenticated signatures.');
+    docs = workspace.records; dirty = false; switchMode(workspace.preferred_mode === 'comparison' ? 'comparison' : 'annotation', false); selectDocument(docs[0]); message('Saved work restored. Aliases and device timestamps are self-reported, not authenticated signatures.');
   }
   async function importResults(file) {
     assert(docs.length && docs.every(d => d.annotation), 'Save an annotation for every PDF before importing extraction results.');

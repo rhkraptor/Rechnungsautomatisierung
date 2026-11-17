@@ -43,6 +43,8 @@ Developer verification includes 1,000-document import and simulated-DOM tests ex
 
 ## Connected pipeline proof
 
+For immediate review using existing references and extractions, see the [tester quick guide](docs/TESTER_GUIDE.md). The private ready-review package includes embedded PDFs and opens directly in comparison mode; workbook imports are labelled separately from new human annotations. A separate app-only ZIP contains no invoice data. For a new chat, start with the [session handoff](docs/SESSION_HANDOFF.md).
+
 The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Automate, existing DI/LLM resources, validation, private tester review and existing SharePoint storage/writeback. Existing component runs are verified; the connected Outlook/Power Automate/SharePoint chain is not. No live cloud configuration or new model calls were performed for the review-tool step. Environment connections, licensing/DLP, validation execution path and a fresh call budget are gates before a genuine five-invoice end-to-end demonstration.
 
 ## Layout

@@ -1,6 +1,6 @@
 # Public project status
 
-Report version: 1.0.0
+Report version: 1.1.0
 
 Updated: 2026-11-17
 
@@ -25,7 +25,9 @@ This report contains public milestones only. It does not reproduce internal asse
 | Annotation-first tester tool v2 | Implemented and privately packaged | One self-contained HTML; direct PDF viewer, blank human-reference form, CSV/JSON truth export, then normalized Same/Different comparison against separately imported predictions |
 | Review scale/interaction tests | Passed with limits | 1,000-document import and simulated-DOM standalone-script/CSP verification; real-browser/PDF/mobile QA still requires tester-device confirmation |
 | Connected pipeline evidence plan | Prepared; live chain not proven | Outlook, Power Automate and SharePoint receipts still absent; read-only CLI assessment has no active connection profile |
-| Combined offline suite | Passed | Forty-five Python tests and thirty-one JavaScript tests; no hosted inference performed by tests |
+| Existing-reference review package | Built and source-hash checked | Five PDFs, imported workbook references and saved raw/refined values; zero new human annotations or reviews; private distribution only |
+| Tester and session guides | Prepared | Current-review and future annotation-first handoffs; public app-only ZIP separated from private data bundle; other chats must explicitly read the published status |
+| Combined offline suite | Passed | Forty-five Python tests and thirty-three JavaScript tests; no hosted inference performed by tests |
 
 The supplier name was present in a separate address-recipient field, while the primary supplier-name field selected a document heading. Raw extraction and expected values were preserved privately; no fallback was applied and the mismatch remains. The run took approximately 10.35 seconds including discovery, authentication, polling, and comparison; this is not an extraction-only latency benchmark. One invoice does not establish general accuracy. Entra-token extraction previously returned HTTP 401; its cause is unresolved.
 

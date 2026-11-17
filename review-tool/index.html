@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uL9Tn86+2r7Vr9dMc0GKtFwyJiiOnfF6f1rLNY8Gzyo=' 'sha256-uNVg39Rm1psTEVXOxtxHJuvfcGGr9bn4+Bn5CdtE2o8=' 'sha256-S9Ip1pKuqAkjJrz2iETiWnA+KO4gW4f7GWOG9fIQnsI='; style-src 'sha256-RXFbGF910bq+xdA7vpfd0GPaq6r2nSa7t55f1axpIu8='; frame-src blob:; object-src blob:; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Invoice Tester</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uL9Tn86+2r7Vr9dMc0GKtFwyJiiOnfF6f1rLNY8Gzyo=' 'sha256-wUVOhqSdXXJBQH28H1GVxcpNK2XvGtoSUhmM0WcDWt0=' 'sha256-eVxWqMbWkUe4W2sDprTo6Xwg1Zve932SnQGBL4VOw5U='; style-src 'sha256-RXFbGF910bq+xdA7vpfd0GPaq6r2nSa7t55f1axpIu8='; frame-src blob:; object-src blob:; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Invoice Tester</title>
 <style>:root{font-family:Segoe UI,Arial,sans-serif;color:#263b35;background:#f5f6f3;--green:#25664e;--line:#dde4dd;--muted:#6a776f}*{box-sizing:border-box}body{margin:0}header{padding:19px 5vw;display:flex;justify-content:space-between;align-items:center;background:white;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:-.5px}.mark{display:grid;place-items:center;background:var(--green);color:white;width:32px;height:32px;border-radius:9px}.local{font-size:12px;color:var(--green);background:#edf4ed;padding:8px 12px;border-radius:20px}main{max-width:1600px;margin:auto;padding:28px 4vw}.heading{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:23px}h1{font-weight:650;font-size:30px;letter-spacing:-1px;margin:0 0 7px}.heading p{margin:0;font-size:14px;color:var(--muted)}.toolbar,.comparison-tools,.review-buttons,.secondary-actions{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-size:13px;cursor:pointer;background:#fff;border:1px solid #cdd9d0;border-radius:7px;padding:11px 15px;color:#345044;font-weight:600}button:hover{background:#edf2ed}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#194d39}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #cfb35a;outline-offset:2px}.steps{display:flex;gap:9px;margin-bottom:15px}.steps button{border-color:transparent;background:transparent;font-weight:600;padding:12px 16px}.steps button.selected{background:#e6eee5;border-color:#bdcfbe;color:#244f36}.steps span{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e4e9e0;margin-right:7px;font-size:12px}.steps .selected span{color:white;background:var(--green)}.message{font-size:12px;line-height:1.6;min-height:23px;color:var(--muted);margin:0 0 18px}.message.error{background:#fff0eb;border:1px solid #eccdc1;color:#8b3825;padding:10px 13px;border-radius:7px}.empty{background:white;border:1px solid var(--line);border-radius:12px;text-align:center;padding:65px 25px;min-height:390px}.empty-symbol{display:grid;place-items:center;background:#eff4eb;border-radius:12px;width:60px;height:60px;font-size:33px;color:var(--green);margin:0 auto 22px}.empty h2{font-size:24px;margin:0 0 15px}.empty p{font-size:14px;line-height:1.8;color:var(--muted);max-width:580px;margin:0 auto 8px}.empty button{margin:17px 0}.empty small{display:block}.invoice-picker{display:flex;justify-content:space-between;gap:14px;margin:0 0 14px}.invoice-picker>div{display:flex;gap:9px;align-items:center}.invoice-picker select{min-width:240px;max-width:430px}.invoice-picker input{width:170px}.pager span{font-size:12px;color:var(--muted);margin-right:8px}.pager button{padding:7px 13px}.split{display:grid;grid-template-columns:minmax(330px,1.1fr) minmax(400px,1fr);gap:22px;align-items:start}.paper,.form-card{background:white;border:1px solid var(--line);border-radius:11px;overflow:hidden}.paper{position:sticky;top:15px}.paper-title{padding:16px 18px;display:flex;justify-content:space-between;font-size:13px}.paper-title a{font-size:12px;color:var(--green)}iframe{display:block;width:100%;height:730px;border:0;background:#e9ece5}.pdf-help{font-size:10px;color:var(--muted);padding:0 16px;line-height:1.6}.form-card{padding:24px}.form-card h2{font-size:22px;letter-spacing:-.5px;margin:0 0 9px}.help{font-size:12px;color:var(--muted);line-height:1.65;margin:0 0 18px}.settings{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;border-bottom:1px solid #e9ede6;padding-bottom:18px;margin-bottom:4px}label{display:block;font-size:12px;font-weight:600;margin:0 0 7px}input,select,textarea{font:inherit;font-size:13px;color:#2d483c;background:white;border:1px solid #cad5cb;border-radius:6px;padding:10px;width:100%}input:disabled{background:#f2f4ef;color:#8a968a}.field{padding:14px 0;border-bottom:1px solid #edf0ea}.field-line{display:grid;grid-template-columns:1fr 150px;gap:9px}.field select{font-size:11px;padding:8px}.normalized{font-size:10px;color:#69806c;line-height:1.5;min-height:15px;margin-top:5px}.normalized.invalid,.warning{color:#8b5b23}.check{display:flex;gap:9px;align-items:flex-start;font-size:11px;font-weight:400;line-height:1.6;margin:18px 0}.check input{width:auto;margin:3px 0 0;accent-color:var(--green)}.wide{width:100%;padding:13px}.secondary-actions{margin:10px 0 16px}.secondary-actions button{font-size:11px;padding:9px 11px;flex:1}small{font-size:10px;line-height:1.6;color:var(--muted)}.history{margin-top:23px;padding-top:15px;border-top:1px solid #e5eae1;font-size:11px;line-height:1.7;color:var(--muted)}summary{cursor:pointer;font-weight:600}.history ul{padding-left:17px}.history li{margin-bottom:9px;overflow-wrap:anywhere}.bottom-line{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-top:17px}.comparison-tools{margin-bottom:18px}.comparison-tools select{width:auto;flex:1;font-size:12px}#comparison-summary{font-size:14px;font-weight:600;margin:0 0 15px}.table-wrap{overflow:auto;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:12px}th{font-size:10px;color:var(--muted);text-align:left;background:#f4f6ef;padding:10px 8px}td{padding:14px 8px;border-bottom:1px solid #e9ede4;max-width:160px;overflow-wrap:anywhere;vertical-align:top}.match{display:inline-block;padding:5px 7px;border-radius:5px;font-size:10px;font-weight:600;white-space:normal}.match.same{background:#e7f1e4;color:#32663a}.match.different{background:#fff0df;color:#986125}.match.not_comparable,.match.not_annotated{background:#ecefe9;color:#6f7e6c}.review-buttons{margin:13px 0 19px}.review-buttons button{flex:1}textarea{resize:vertical}footer{text-align:center;font-size:10px;color:var(--muted);line-height:1.7;margin:30px 0 0}.sr-only{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}[hidden]{display:none!important}@media(max-width:1000px){.split{grid-template-columns:1fr 1fr;gap:15px}.form-card{padding:18px}.field-line{grid-template-columns:1fr}.field select{padding:6px 8px}.paper iframe{height:660px}.invoice-picker input{width:135px}}@media(max-width:760px){header{padding:16px}.brand{font-size:17px}.local{font-size:10px}main{padding:22px 15px}.heading{display:block}h1{font-size:27px}.toolbar{margin-top:17px}.toolbar button{flex:1;font-size:11px;padding:10px}.steps{gap:3px}.steps button{flex:1;padding:10px 7px;font-size:12px}.steps span{margin-right:4px}.invoice-picker{display:block}.invoice-picker>div{margin-bottom:9px}.invoice-picker select{min-width:0;max-width:none;flex:1}.invoice-picker input{width:130px}.pager{justify-content:flex-end}.split{grid-template-columns:1fr}.paper{position:static}.paper iframe{height:400px}.form-card{padding:21px}.field-line{grid-template-columns:1fr 140px}.bottom-line{display:block;line-height:1.8}.bottom-line span{display:block}.settings{gap:10px}.empty{padding:40px 20px}.secondary-actions button{min-width:135px}td{font-size:11px;padding:12px 5px}.comparison-tools button{font-size:11px}}
 </style>
 </head><body>
@@ -269,6 +269,21 @@
       model_results_exposed: !!modelExposed, fields: output, warnings,
       completeness: warnings.length ? 'needs_attention' : 'complete' };
   }
+  function importedReference(fields, source) {
+    assert(source && source.kind === 'existing_workbook' && /^[a-f0-9]{64}$/.test(source.sha256), 'Imported references require workbook provenance.');
+    // Reuse normalization, but never manufacture a human attestation or author.
+    const entry = annotation(fields, 'normalization-only', true, true);
+    return { ...entry, origin: 'imported_reference', reviewer_alias: '', document_checked: false,
+      model_results_exposed: true, source: { kind: source.kind, sha256: source.sha256 } };
+  }
+  function verifyReference(a) {
+    const imported = a?.origin === 'imported_reference';
+    if (imported) assert(a.document_checked === false && a.reviewer_alias === '' && a.model_results_exposed === true, 'Imported references must not claim a human attestation.');
+    const normalized = imported ? importedReference(a.fields, a.source) : annotation(a.fields, a.reviewer_alias, a.document_checked, a.model_results_exposed);
+    for (const f of FIELDS) assert(normalized.fields[f].normalized === a.fields[f].normalized && normalized.fields[f].error === a.fields[f].error, 'Stored normalization differs from preserved input.');
+    assert(JSON.stringify(normalized.warnings) === JSON.stringify(a.warnings), 'Stored reference warnings differ from preserved input.');
+    return normalized;
+  }
   function compareField(field, truth, extracted) {
     if (!truth) return { state: 'not_annotated', label: 'Annotate first' };
     const absent = extracted == null || clean(extracted) === '';
@@ -289,7 +304,7 @@
     if ((/^[=+\-@\t\r]/.test(s.trimStart()) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) || /^0\d/.test(s)) s = "'" + s;
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
-  const api = { FIELDS, MONEY, clean, normalize, annotation, compareField, csvCell };
+  const api = { FIELDS, MONEY, clean, normalize, annotation, importedReference, verifyReference, compareField, csvCell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.InvoiceAnnotations = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -315,7 +330,7 @@
     }
     const i = docs.indexOf(selected); $('position').textContent = (i + 1) + ' of ' + docs.length;
     $('previous').disabled = i <= 0; $('next').disabled = i >= docs.length - 1;
-    $('progress-text').textContent = docs.filter(d => d.annotation).length + ' of ' + docs.length + ' annotated'; $('save-work').disabled = !docs.length;
+    $('progress-text').textContent = docs.filter(d => d.annotation).length + ' of ' + docs.length + ' references · ' + docs.filter(d => d.reviews.length).length + ' reviewed'; $('save-work').disabled = !docs.length;
   }
   const draftFields = () => Object.fromEntries(A.FIELDS.map(f => [f, { input: $('input-' + f).value, status: $('status-' + f).value, format: $('input-format').value }]));
   function previewField(f) {
@@ -349,14 +364,14 @@
       const row = el('tr'); row.append(el('td', LABELS[f]), el('td', reference), el('td', result ? A.clean(result[f]) || 'Missing' : '—'));
       const badge = el('td'); badge.append(el('span', c.label, 'match ' + c.state)); row.append(badge); $('comparison-rows').append(row);
     }
-    $('comparison-summary').textContent = result ? same + ' same · ' + different + ' different' + (unknown ? ' · ' + unknown + ' need attention' : '') : 'Save annotations first, then import extraction results.';
+    $('comparison-summary').textContent = (selected.annotation?.origin === 'imported_reference' ? 'Existing workbook reference (not a new annotation). ' : '') + (result ? same + ' same · ' + different + ' different' + (unknown ? ' · ' + unknown + ' need attention' : '') : 'Save annotations first, then import extraction results.');
     const missing = A.FIELDS.filter(f => selected.annotation?.fields[f]?.status === 'missing');
     $('comparison-flags').textContent = (missing.length ? 'Not shown: ' + missing.map(f => LABELS[f]).join(', ') + '. Agreement on absence does not satisfy mandatory-field completeness. ' : '') + (selected.annotation?.warnings || []).join(' ') + (selected.extraction?.review_reasons?.some(r => r.code === 'suspected_duplicate') ? ' Potential duplicate: check with the project owner. No record is deleted or approved.' : '');
     $('review-tester').value = reviewerAlias; $('review-note').value = ''; $('comparison-attestation').checked = false; $('save-review').disabled = !result || !selected.annotation;
   }
   function history() {
     $('history-list').replaceChildren();
-    for (const item of selected.annotation_history) $('history-list').append(el('li', 'Annotation · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + (item.model_results_exposed ? ' · after result exposure' : ' · before result exposure')));
+    for (const item of selected.annotation_history) $('history-list').append(el('li', item.origin === 'imported_reference' ? 'Existing workbook reference imported · ' + item.timestamp_utc + ' · not newly checked by a tester' : 'Annotation · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + (item.model_results_exposed ? ' · after result exposure' : ' · before result exposure')));
     for (const item of selected.reviews) $('history-list').append(el('li', 'Review · ' + item.reviewer_alias + ' · ' + item.timestamp_utc + ' · ' + item.summary + (item.note ? ' · ' + item.note : '')));
     $('history-title').textContent = 'Saved history (' + $('history-list').children.length + ')';
   }
@@ -395,7 +410,7 @@
   }
   function saveWork() {
     if (draft && !window.confirm('Current form edits are not saved as an annotation/review. Download only recorded work?')) return;
-    download({ schema_version: 'invoice-tester-workspace/2', normalization_version: '1', synthetic_only: true, saved_utc: new Date().toISOString(), records: docs }, 'invoice-tester-work.private.json'); dirty = false;
+    download({ schema_version: 'invoice-tester-workspace/2', normalization_version: '1', synthetic_only: true, preferred_mode: mode, saved_utc: new Date().toISOString(), records: docs }, 'invoice-tester-work.private.json'); dirty = false;
     message('Work download requested. Keep the file privately and verify it was saved. Open it here to continue on another device.');
   }
   function truthExport() {
@@ -410,8 +425,7 @@
     download('\ufeff' + rows.map(row => row.map(A.csvCell).join(',')).join('\r\n'), 'invoice-ground-truth.private.csv', 'text/csv;charset=utf-8'); message('Truth table downloaded. Original entries and missing/unreadable statuses are included; JSON remains authoritative.');
   }
   function verifyReference(a) {
-    const normalized = A.annotation(a.fields, a.reviewer_alias, a.document_checked, a.model_results_exposed);
-    for (const f of A.FIELDS) assert(normalized.fields[f].normalized === a.fields[f].normalized && normalized.fields[f].error === a.fields[f].error, 'Stored values differ from original entries. Keep the file and ask the owner to check it.');
+    A.verifyReference(a);
   }
   async function openWork(file) {
     if (!file || !leaveDraft()) return;
@@ -442,7 +456,7 @@
       if (d.extraction) d.model_exposed = true;
       if (!Array.isArray(d.extraction_history)) d.extraction_history = d.extraction ? [d.extraction] : [];
     }
-    docs = workspace.records; dirty = false; switchMode('annotation', false); selectDocument(docs[0]); message('Saved work restored. Aliases and device timestamps are self-reported, not authenticated signatures.');
+    docs = workspace.records; dirty = false; switchMode(workspace.preferred_mode === 'comparison' ? 'comparison' : 'annotation', false); selectDocument(docs[0]); message('Saved work restored. Aliases and device timestamps are self-reported, not authenticated signatures.');
   }
   async function importResults(file) {
     assert(docs.length && docs.every(d => d.annotation), 'Save an annotation for every PDF before importing extraction results.');

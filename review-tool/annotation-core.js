@@ -91,6 +91,21 @@
       model_results_exposed: !!modelExposed, fields: output, warnings,
       completeness: warnings.length ? 'needs_attention' : 'complete' };
   }
+  function importedReference(fields, source) {
+    assert(source && source.kind === 'existing_workbook' && /^[a-f0-9]{64}$/.test(source.sha256), 'Imported references require workbook provenance.');
+    // Reuse normalization, but never manufacture a human attestation or author.
+    const entry = annotation(fields, 'normalization-only', true, true);
+    return { ...entry, origin: 'imported_reference', reviewer_alias: '', document_checked: false,
+      model_results_exposed: true, source: { kind: source.kind, sha256: source.sha256 } };
+  }
+  function verifyReference(a) {
+    const imported = a?.origin === 'imported_reference';
+    if (imported) assert(a.document_checked === false && a.reviewer_alias === '' && a.model_results_exposed === true, 'Imported references must not claim a human attestation.');
+    const normalized = imported ? importedReference(a.fields, a.source) : annotation(a.fields, a.reviewer_alias, a.document_checked, a.model_results_exposed);
+    for (const f of FIELDS) assert(normalized.fields[f].normalized === a.fields[f].normalized && normalized.fields[f].error === a.fields[f].error, 'Stored normalization differs from preserved input.');
+    assert(JSON.stringify(normalized.warnings) === JSON.stringify(a.warnings), 'Stored reference warnings differ from preserved input.');
+    return normalized;
+  }
   function compareField(field, truth, extracted) {
     if (!truth) return { state: 'not_annotated', label: 'Annotate first' };
     const absent = extracted == null || clean(extracted) === '';
@@ -111,7 +126,7 @@
     if ((/^[=+\-@\t\r]/.test(s.trimStart()) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) || /^0\d/.test(s)) s = "'" + s;
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
-  const api = { FIELDS, MONEY, clean, normalize, annotation, compareField, csvCell };
+  const api = { FIELDS, MONEY, clean, normalize, annotation, importedReference, verifyReference, compareField, csvCell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.InvoiceAnnotations = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

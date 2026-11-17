@@ -16,6 +16,8 @@
 !/docs/REVIEW_TOOL.md
 !/docs/PIPELINE_PROOF_PLAN.md
 !/docs/DATA_NORMALIZATION.md
+!/docs/TESTER_GUIDE.md
+!/docs/SESSION_HANDOFF.md
 !/config/
 /config/*
 !/config/.env.example
@@ -28,6 +30,7 @@
 !/scripts/evaluate_invoice_batch.py
 !/scripts/validate_saved_results.py
 !/scripts/build_review_kit.py
+!/scripts/build_existing_review.py
 !/scripts/check_review_decisions.cjs
 !/scripts/report_pipeline_readiness.py
 !/scripts/build_review_html.py

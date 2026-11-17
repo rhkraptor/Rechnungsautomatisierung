@@ -25,6 +25,19 @@ function environment() {
   return { elements, blobs, app: ctx.InvoiceTesterApp };
 }
 function pdf(name = 'example.pdf') { const blob = new Blob(['%PDF-demo']); blob.name = name; return blob; }
+test('ready review opens comparison with imported references and no invented review', async () => {
+  const env = environment(); await env.app.addPDFs([pdf()]); fill(env); await env.app.importResults(results()); env.app.saveWork();
+  const work = JSON.parse(await env.blobs[env.blobs.length - 1].text());
+  const A = require('../review-tool/annotation-core.js'), r = work.records[0];
+  r.annotation = { ...A.importedReference(r.annotation.fields, { kind: 'existing_workbook', sha256: 'a'.repeat(64) }), annotation_id: 'imported-example' };
+  r.annotation_history = [r.annotation]; work.preferred_mode = 'comparison';
+  const other = environment(); await other.app.openWork(new Blob([JSON.stringify(work)]));
+  assert.equal(other.elements.get('comparison-panel').hidden, false);
+  assert(other.elements.get('comparison-summary').textContent.includes('Existing workbook reference'));
+  assert(other.elements.get('comparison-summary').textContent.includes('7 same'));
+  other.app.saveWork(); const saved = JSON.parse(await other.blobs[other.blobs.length - 1].text());
+  assert.equal(saved.records[0].reviews.length, 0); assert.equal(saved.records[0].annotation.document_checked, false);
+});
 const values = () => ({ VendorName: 'Example Supplier', InvoiceId: 'DEMO-123', InvoiceDate: '01.01.2026', DueDate: '31.01.2026', SubTotal: '100,00', TotalTax: '19,00', InvoiceTotal: '119,00' });
 function fill(env, missing = false) {
   for (const [f, v] of Object.entries(values())) env.elements.get('input-' + f).value = v;
