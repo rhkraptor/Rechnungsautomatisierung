@@ -18,10 +18,12 @@
 !/docs/DATA_NORMALIZATION.md
 !/docs/TESTER_GUIDE.md
 !/docs/SESSION_HANDOFF.md
+!/docs/CLOUD_PIPELINE.md
 !/config/
 /config/*
 !/config/.env.example
 !/config/pipeline-targets.example.json
+!/config/cloud-flow.example.json
 !/scripts/
 /scripts/*
 !/scripts/README.md
@@ -35,6 +37,10 @@
 !/scripts/report_pipeline_readiness.py
 !/scripts/build_review_html.py
 !/scripts/check_annotation_work.cjs
+!/scripts/setup_cloud_storage.py
+!/scripts/build_cloud_flow.py
+!/scripts/bind_cloud_flow.py
+!/scripts/collect_cloud_review.py
 !/src/
 /src/*
 !/src/README.md
@@ -50,6 +56,7 @@
 !/tests/test_review_core.cjs
 !/tests/test_review_app.cjs
 !/tests/test_annotation_core.cjs
+!/tests/test_cloud_pipeline.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html

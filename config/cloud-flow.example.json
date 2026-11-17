@@ -1,0 +1,12 @@
+{
+  "di_endpoint": "https://<existing-resource>.cognitiveservices.azure.com",
+  "llm_endpoint": "https://<existing-resource>.openai.azure.com",
+  "deployment": "<existing-gpt-5-mini-deployment>",
+  "test_sender": "<authorized-synthetic-test-sender>",
+  "outlook_folder_id": "<existing-mail-folder-id>",
+  "connections": {
+    "shared_office365": "<existing-outlook-connection-name>",
+    "shared_onedriveforbusiness": "<existing-onedrive-connection-name>",
+    "shared_sharepointonline": "<existing-sharepoint-connection-name>"
+  }
+}
