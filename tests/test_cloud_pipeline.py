@@ -23,9 +23,9 @@ class FakeGraph:
 
     def call(self, method, path, payload=None, **kwargs):
         self.calls.append((method, path, payload))
-        if path.startswith('/me/drive?'):
-            return {'id': 'owner-drive', 'driveType': 'business', 'webUrl': 'https://example-my.sharepoint.com/personal/example/Documents'}
-        if path.startswith('/me/drive/root?'):
+        if path.startswith('/me?'):
+            return {'mail': 'tester@example.invalid', 'userType': 'Member'}
+        if path.startswith('/drives/owner-drive/root?'):
             return {'id': 'root', 'sharepointIds': {'siteUrl': 'https://example-my.sharepoint.com/personal/example',
                     'siteId': str(uuid.uuid4()), 'webId': str(uuid.uuid4())}}
         if method == 'GET' and ':/' in path:
@@ -38,6 +38,8 @@ class FakeGraph:
 
     def collection(self, path):
         self.calls.append(('GET', path, None))
+        if path.startswith('/me/drives?'):
+            return [{'id': 'owner-drive', 'driveType': 'business', 'webUrl': 'https://example-my.sharepoint.com/personal/example/Documents'}]
         if path.endswith('/columns'):
             return storage.register_schema()['columns']
         return [{'id': 'register', 'displayName': storage.REGISTER}] if self.existing else []
@@ -93,13 +95,36 @@ class StorageTests(unittest.TestCase):
         original = graph.call
         def call(method, path, *args, **kwargs):
             value = original(method, path, *args, **kwargs)
-            if path.startswith('/me/drive/root?'):
+            if path.startswith('/drives/owner-drive/root?'):
                 value['sharepointIds']['siteUrl'] = 'https://example.sharepoint.com/sites/unrelated'
             return value
         graph.call = call
         with self.assertRaises(storage.Blocked):
             storage.provision(graph, True)
         self.assertTrue(all(method == 'GET' for method, _, _ in graph.calls))
+
+    def test_discovery_never_calls_default_drive_auto_provision_endpoint(self):
+        graph = FakeGraph()
+        storage.provision(graph)
+        self.assertTrue(any(path.startswith('/me/drives?') for _, path, _ in graph.calls))
+        self.assertFalse(any(path.startswith('/me/drive?') or path.startswith('/me/drive/root') for _, path, _ in graph.calls))
+
+    def test_account_mismatch_stops_before_drive_or_mutations(self):
+        graph = FakeGraph()
+        with self.assertRaisesRegex(storage.Blocked, 'account_or_tenant_mismatch'):
+            storage.provision(graph, True, {'account': 'different@example.invalid', 'drive_host': 'example-my.sharepoint.com'})
+        self.assertEqual(len(graph.calls), 1)
+
+    def test_http_error_records_only_machine_code_not_message_or_credential(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        error = HTTPError('https://graph.microsoft.com/v1.0/me', 404, 'ignored', {}, BytesIO(json.dumps({
+            'error': {'code': 'itemNotFound', 'message': 'invented private diagnostic must not be logged'}}).encode()))
+        graph = storage.Graph('invented-credential-never-log')
+        with patch.object(storage, 'build_opener') as opener:
+            opener.return_value.open.side_effect = error
+            with self.assertRaisesRegex(storage.Blocked, 'graph_http_404'): graph.call('GET', '/me')
+        self.assertEqual(graph.events, [{'method': 'GET', 'status': 404, 'error_code': 'itemNotFound'}])
 
 
 def walk(actions):

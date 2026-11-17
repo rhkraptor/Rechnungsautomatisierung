@@ -1,6 +1,6 @@
 # Public project status
 
-Report version: 1.2.0
+Report version: 1.2.1
 
 Updated: 2026-11-17
 
@@ -27,7 +27,7 @@ This report contains public milestones only. It does not reproduce internal asse
 | Connected pipeline evidence plan | Prepared; live chain not proven | Outlook, Power Automate and SharePoint receipts still absent; read-only CLI connection listing blocked by missing environment selection |
 | Existing-reference review package | Built and source-hash checked | Five PDFs, imported workbook references and saved raw/refined values; zero new human annotations or reviews; private distribution only |
 | Tester and session guides | Prepared | Current-review and future annotation-first handoffs; public app-only ZIP separated from private data bundle; other chats must explicitly read the published status |
-| Combined offline suite | Passed | Sixty-one Python tests and thirty-three previously passed JavaScript tests; no hosted inference performed by tests |
+| Combined offline suite | Passed | Sixty-four Python tests and thirty-three previously passed JavaScript tests; no hosted inference performed by tests |
 
 The supplier name was present in a separate address-recipient field, while the primary supplier-name field selected a document heading. Raw extraction and expected values were preserved privately; no fallback was applied and the mismatch remains. The run took approximately 10.35 seconds including discovery, authentication, polling, and comparison; this is not an extraction-only latency benchmark. One invoice does not establish general accuracy. Entra-token extraction previously returned HTTP 401; its cause is unresolved.
 
@@ -57,3 +57,5 @@ Publishing this report requires separate approval. It becomes retrievable throug
 The selected POC storage design is owner university OneDrive plus a personal Microsoft List, avoiding unrelated shared sites and creating no new site. Local implementation now includes safe Graph discovery/additive provisioning, register schema, a stopped/inference-disabled native-flow draft, private binding and saved-cloud-receipt replay. The definition is not an import package and has not passed the tenant validator. Initial native checks are provisional; exact date/decimal/grounding parity, native PDF hashing and actual review writeback remain pending.
 
 The attempted read-only Graph discovery failed before any API/storage changes because the agent could not decrypt the existing Azure CLI cache. Separate PAC sign-in attempts encountered user-interaction/access-policy restrictions. Browser availability does not establish API access, connector licensing or DLP approval. A fresh maximum of five DI analyses and five 1,024-completion-token refinements, without automatic retries, is approved for the connected test; zero have been consumed in this implementation step. No folders, lists, flows, sites, mailboxes or Azure resources were created by this step. Next: run scoped storage setup from the owner?s authenticated terminal, then validate connector binding/import and secret handling before any activation.
+
+Follow-up storage discovery from the owner terminal reached Graph but returned 404 on the initial default-drive GET; no mutations were attempted. Its cause is unresolved. A read-only identity/drive diagnostic and expected-owner guard are now implemented. Discovery enumerates existing drives by ID to avoid default-drive auto-provisioning. Three new regression tests pass. This is a diagnostic/safety fix, not proof of drive permissions or successful cloud setup.

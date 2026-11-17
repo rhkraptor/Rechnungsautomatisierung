@@ -65,7 +65,14 @@ class Graph:
                 self.events.append({"method": method, "status": response.status})
                 return json.loads(body) if body else {}
         except HTTPError as error:
-            self.events.append({"method": method, "status": error.code})
+            event = {"method": method, "status": error.code}
+            try:
+                code = json.loads(error.read(16384)).get("error", {}).get("code")
+                if isinstance(code, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}", code):
+                    event["error_code"] = code
+            except (ValueError, TypeError, AttributeError, OSError):
+                pass
+            self.events.append(event)
             if error.code == 404 and allow_missing:
                 return None
             # Never persist response bodies, auth headers or server exception text.
@@ -84,9 +91,26 @@ class Graph:
         raise Blocked("graph_pagination_limit")
 
 
-def discover(graph):
-    drive = graph.call("GET", "/me/drive?$select=id,driveType,webUrl")
-    root = graph.call("GET", "/me/drive/root?$select=id,webUrl,sharepointIds")
+def discover(graph, expected_owner=None):
+    if expected_owner:
+        identity = graph.call("GET", "/me?$select=id,mail,userPrincipalName,userType")
+        accounts = {str(identity.get(k) or '').casefold() for k in ('mail', 'userPrincipalName')}
+        if expected_owner['account'].casefold() not in accounts or identity.get('userType') == 'Guest':
+            raise Blocked('graph_account_or_tenant_mismatch')
+    # GET /me/drive can auto-provision a drive. Enumerate existing drives instead.
+    drives = graph.collection('/me/drives?$select=id,driveType,webUrl')
+    candidates = []
+    for drive in drives:
+        location = urlsplit(drive.get('webUrl', ''))
+        if (drive.get('driveType') == 'business' and location.scheme == 'https'
+                and (location.hostname or '').endswith('-my.sharepoint.com')
+                and location.path.startswith('/personal/')
+                and (not expected_owner or location.hostname == expected_owner['drive_host'])):
+            candidates.append(drive)
+    if len(candidates) != 1:
+        raise Blocked('no_unique_existing_owner_drive_visible')
+    drive = candidates[0]
+    root = graph.call("GET", "/drives/" + quote(drive['id'], safe='') + "/root?$select=id,webUrl,sharepointIds")
     ids = root.get("sharepointIds", {})
     site_url = ids.get("siteUrl", "")
     parts = urlsplit(site_url)
@@ -100,8 +124,8 @@ def discover(graph):
             "site_url": site_url, "ownership": "authenticated_owner_personal_university_storage"}
 
 
-def ensure_folder(graph, parent_id, name, apply):
-    path = "/me/drive/items/" + quote(parent_id, safe="")
+def ensure_folder(graph, parent_id, name, apply, drive_id):
+    path = "/drives/" + quote(drive_id, safe='') + "/items/" + quote(parent_id, safe="")
     existing = graph.call("GET", path + ":/" + quote(name, safe=""), allow_missing=True)
     if existing:
         if "folder" not in existing:
@@ -130,8 +154,8 @@ def verify_columns(existing, expected):
             raise Blocked("existing_register_status_choices_missing")
 
 
-def provision(graph, apply=False):
-    target = discover(graph)
+def provision(graph, apply=False, expected_owner=None):
+    target = discover(graph, expected_owner)
     base = "/sites/" + quote(target["site_id"], safe=",") + "/lists"
     registers = [x for x in graph.collection(base + "?$select=id,displayName") if x["displayName"] == REGISTER]
     if len(registers) > 1:
@@ -140,14 +164,14 @@ def provision(graph, apply=False):
     if register:
         verify_columns(graph.collection(base + "/" + quote(register["id"], safe="") + "/columns"), register_schema()["columns"])
     # Complete read-only discovery before any mutation. No broad-site search.
-    folder = ensure_folder(graph, target["root_item_id"], PROJECT, False)
+    folder = ensure_folder(graph, target["root_item_id"], PROJECT, False, target['drive_id'])
     children = {}
     if folder:
-        children = {name: ensure_folder(graph, folder["id"], name, False) for name in FOLDERS}
+        children = {name: ensure_folder(graph, folder["id"], name, False, target['drive_id']) for name in FOLDERS}
     if apply:
-        folder = folder or ensure_folder(graph, target["root_item_id"], PROJECT, True)
+        folder = folder or ensure_folder(graph, target["root_item_id"], PROJECT, True, target['drive_id'])
         for name in FOLDERS:
-            children[name] = children.get(name) or ensure_folder(graph, folder["id"], name, True)
+            children[name] = children.get(name) or ensure_folder(graph, folder["id"], name, True, target['drive_id'])
         if not register:
             register = graph.call("POST", base, register_schema())
             verify_columns(graph.collection(base + "/" + quote(register["id"], safe="") + "/columns"), register_schema()["columns"])
@@ -158,10 +182,34 @@ def provision(graph, apply=False):
     return target
 
 
+def diagnose(graph, folder, expected_owner=None):
+    results = {}
+    try:
+        identity = graph.call('GET', '/me?$select=id,mail,userPrincipalName,userType')
+        write_json(folder / 'identity.private.json', identity)
+        results['identity'] = 'readable'
+        results['account_matches_expected'] = (expected_owner['account'].casefold() in {
+            str(identity.get(k) or '').casefold() for k in ('mail', 'userPrincipalName')}) if expected_owner else None
+        results['guest_identity'] = identity.get('userType') == 'Guest'
+    except Blocked as error:
+        results['identity_blocker'] = str(error)
+    try:
+        drives = graph.collection('/me/drives?$select=id,driveType,webUrl')
+        write_json(folder / 'existing-drives.private.json', drives)
+        results['visible_drives'] = len(drives)
+        results['expected_host_visible'] = any(urlsplit(d.get('webUrl', '')).hostname == expected_owner['drive_host'] for d in drives) if expected_owner else None
+    except Blocked as error:
+        results['drives_blocker'] = str(error)
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument('--diagnose', action='store_true', help='Read identity and enumerate existing drives only; never create resources.')
     args = parser.parse_args()
+    if args.apply and args.diagnose:
+        parser.error('--diagnose cannot be combined with --apply')
     folder = ROOT / "private" / "pipeline-setup" / str(uuid.uuid4())
     folder.mkdir(parents=True)
     report = {"updated_utc": datetime.now(timezone.utc).isoformat(), "status": "blocked",
@@ -172,7 +220,17 @@ def main():
         token = os.environ.get("DF_GRAPH_ACCESS_TOKEN") or cli([
             "account", "get-access-token", "--resource-type", "ms-graph", "--query", "accessToken"])
         graph = Graph(token)
-        target = provision(graph, args.apply)
+        owner_path = ROOT / 'private/pipeline-setup/expected-owner.private.json'
+        expected = json.loads(owner_path.read_text(encoding='utf-8-sig')) if owner_path.exists() else None
+        if args.diagnose:
+            report.update(status='diagnostic_completed', diagnostic=diagnose(graph, folder, expected))
+            write_json(folder / 'report.private.json', {**report, 'operations': graph.events})
+            print('Read-only Graph diagnostic:', json.dumps(report['diagnostic']))
+            print('Private evidence:', folder.relative_to(ROOT).as_posix())
+            return 0
+        if not expected or not expected.get('account') or not expected.get('drive_host'):
+            raise Blocked('expected_owner_configuration_required')
+        target = provision(graph, args.apply, expected)
         write_json(folder / "targets.private.json", target)
         write_json(folder / "register-schema.private.json", register_schema())
         report.update(status="configured" if args.apply and target["ready"] else "discovered",
