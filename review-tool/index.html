@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; frame-src blob:; object-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Invoice Review · Local workspace</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="review-core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">IR</span><div><strong>Invoice Review</strong><span>Evidence before acceptance</span></div></div>
+    <span class="offline"><span aria-hidden="true">●</span> Local · no uploads</span>
+  </header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">TESTER WORKSPACE</p><h1>Review with the source in view.</h1><p>Check the document, resolve discrepancies, and keep a trace of every decision.</p></div><div class="file-actions"><label class="button primary" for="package-file">Open review package</label><input id="package-file" type="file" accept=".json,application/json" class="file-input"><label class="button" for="checkpoint-file">Import decisions</label><input id="checkpoint-file" type="file" accept=".json,application/json" class="file-input"><button id="export" disabled>Download checkpoint</button></div></section>
+    <div id="notice" role="status" class="notice">Open a private <strong>review-package.json</strong> to begin. Nothing is uploaded or saved to this browser.</div>
+    <section class="stats" aria-label="Review progress"><div><span>INVOICES</span><strong id="total">—</strong></div><div><span>VALUES / DUPLICATE REVIEWED</span><strong id="done">—</strong></div><div><span>FOLLOW-UP / PENDING</span><strong id="pending">—</strong></div><div class="progress-stat"><span id="package-label">No package loaded</span><progress id="progress" max="1" value="0" aria-label="Completed review progress"></progress><small>Review decisions are not payment approvals.</small></div></section>
+    <div class="workspace">
+      <aside class="queue panel"><div class="panel-heading"><h2>Review queue</h2><span id="queue-count" class="subtle">0 results</span></div><label for="search" class="sr-only">Find an invoice</label><input id="search" type="search" placeholder="Search supplier, invoice or ID"><label for="filter" class="sr-only">Filter review state</label><select id="filter"><option value="all">All invoices</option><option value="pending">Pending / follow-up</option><option value="done">Values / duplicate reviewed</option></select><div id="queue-list" class="queue-list"><p class="empty">Your private package will appear here.</p></div><div class="pagination"><button id="prev" disabled aria-label="Previous page">←</button><span id="page">0 / 0</span><button id="next" disabled aria-label="Next page">→</button></div></aside>
+      <section id="detail" class="detail" hidden>
+        <div class="record-heading"><div><p class="eyebrow" id="record-id"></p><h2 id="supplier"></h2><p id="record-state" class="subtle"></p></div><span class="badge">All 7 fields required</span></div>
+        <div id="flags" class="flags" aria-label="Review flags"></div>
+        <div class="evidence-grid">
+          <section class="panel source-panel"><div class="panel-heading"><h3>Source evidence</h3><a id="open-pdf" target="_blank" rel="noopener">Open PDF ↗</a></div><div class="tabs" role="group" aria-label="Evidence view"><button id="show-pdf" class="active">Document</button><button id="show-text">Extracted text</button></div><iframe id="pdf" title="Original synthetic invoice PDF"></iframe><pre id="source-text" hidden></pre><p class="hint">PDF preview unavailable? Use “Open PDF” or the extracted text. On mobile, your browser may open a separate PDF viewer.</p></section>
+          <section class="panel fields-panel"><div class="panel-heading"><h3>Compare &amp; verify</h3><span class="subtle">Original values stay unchanged</span></div><div class="table-scroll"><table><thead><tr><th>Field</th><th>DI raw</th><th>LLM refined</th><th>Reviewed value</th></tr></thead><tbody id="field-rows"></tbody></table></div><details><summary>Source quotations</summary><dl id="quotations"></dl></details><div id="value-errors" class="value-errors" aria-live="polite"></div></section>
+        </div>
+        <section class="panel decision-panel"><div class="panel-heading"><h3>Record the tester’s decision</h3><span class="subtle">Private, append-only review history</span></div><div class="decision-grid"><div><label for="reviewer">Reviewer alias</label><input id="reviewer" maxlength="40" placeholder="e.g. tester-A" autocomplete="off"><label for="action">Decision</label><select id="action"><option value="confirm">Confirm refined values</option><option value="correct">Record corrected values</option><option value="hold">Needs information / keep on hold</option><option value="duplicate">Confirm suspected duplicate</option><option value="not_duplicate">Not a duplicate · values still pending</option></select></div><div><label for="notes">What did you check or resolve?</label><textarea id="notes" rows="4" maxlength="2000" placeholder="Record your finding and where the source supports it. Never invent a missing invoice number."></textarea><label class="check"><input id="attest" type="checkbox"> I checked the original source document for this decision.</label></div></div><div class="decision-footer"><p>Confirming a duplicate keeps it flagged. Clearing a duplicate requires a reconciled package before value confirmation.</p><button id="save-decision" class="primary">Record decision</button></div><details><summary id="history-count">Review history (0)</summary><ol id="history"></ol></details></section>
+      </section>
+      <section id="welcome" class="panel welcome"><span class="welcome-icon" aria-hidden="true">✓</span><h2>A portable review desk.</h2><p>Open the package shared privately by the project owner. It contains the source PDFs, extracted values, and review flags—never API credentials or Ground Truth answers.</p><ol><li>Check the original document.</li><li>Confirm, correct, or flag for follow-up.</li><li>Download your checkpoint and return it privately.</li></ol><p class="hint">You can merge nonconflicting decision exports from multiple testers. Concurrent edits to the same invoice require reconciliation; there is no live synchronization.</p></section>
+    </div>
+    <footer>Works locally in a modern browser. No analytics, external scripts, account or server. Download a checkpoint before closing: unsaved decisions disappear on reload.</footer>
+  </main>
+</body>
+</html>

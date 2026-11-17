@@ -33,6 +33,16 @@ EXP-01 now provides a standard-library Python extraction runner and offline test
 
 [Validation policy v0.1](docs/VALIDATION_POLICY.md) now requires all seven fields, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier/invoice number. The local replay placed all five saved fixtures in a private review queue without new cloud calls or automatic approvals. Correct extraction and workflow acceptance remain separate outcomes.
 
+## Portable tester review
+
+The [offline browser app](review-tool/README.md) supports private invoice packages, original PDF/text evidence, raw/refined/reviewed fields, corrections, holds, duplicate findings, search, pagination and checkpoint exchange. The tester extracts a privately shared ZIP, opens `index.html` locally, and imports its package. No account, server, installation or external network is needed. Public app code contains no project invoices; private packages and decisions must never be published. Read the [review handoff guide](docs/REVIEW_TOOL.md) before use.
+
+Developer verification includes a 1,000-record queue test and simulated-DOM tests. Actual browser/PDF and physical mobile compatibility remain unverified because Chrome launch failed in the agent environment; complete a tester-device smoke test before relying on the handoff. This is portable single-device work with conflict-aware checkpoint exchange, not simultaneous multiuser synchronization or authenticated audit signing.
+
+## Connected pipeline proof
+
+The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Automate, existing DI/LLM resources, validation, private tester review and existing SharePoint storage/writeback. Existing component runs are verified; the connected Outlook/Power Automate/SharePoint chain is not. No live cloud configuration or new model calls were performed for the review-tool step. Environment connections, licensing/DLP, validation execution path and a fresh call budget are gates before a genuine five-invoice end-to-end demonstration.
+
 ## Layout
 
 | Path | Responsibility |

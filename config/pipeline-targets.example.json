@@ -1,0 +1,12 @@
+{
+  "power_platform_environment": "<existing-authorized-environment>",
+  "sharepoint_site": "<existing-authorized-site>",
+  "source_library": "<existing-authorized-library>",
+  "invoice_register": "<existing-authorized-list>",
+  "review_event_list": "<existing-authorized-list>",
+  "outlook_folder": "<existing-authorized-folder>",
+  "connections_verified": false,
+  "licensing_and_dlp_verified": false,
+  "validation_execution_path": "<native-flow-conditions-or-existing-approved-runtime>",
+  "live_run_budget_approved": false
+}
