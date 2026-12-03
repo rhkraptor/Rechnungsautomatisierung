@@ -1,6 +1,6 @@
 # Public project status
 
-Report version: 1.3.0
+Report version: 1.3.1
 
 Updated: 2026-12-03
 
@@ -14,9 +14,9 @@ This report contains public milestones only. It does not reproduce internal asse
 | EXP-01 reproducible runner | Implemented locally | Standard-library Python; read-only discovery, analysis, private evidence, seven-field comparison |
 | Azure Document Intelligence extraction | Verified for one synthetic single-page invoice | User-terminal run with environment-supplied key completed analysis; agent authentication/network restrictions remain |
 | EXP-01 Ground Truth comparison | 6 of 7 fields matched; overall mismatch | Supplier name was misclassified; invoice ID, both dates, subtotal, tax, and total matched |
-| Personal List connector read | Passed in user-executed diagnostic | Native Get items action succeeded with HTTP200 and a returned item; writes remain unverified |
+| Personal List connector read/write | Passed in isolated user-executed diagnostics | Get items succeeded; Create item succeeded and a matching synthetic entry was visible in the existing test List; final invoice register not yet configured |
 | Outlook intake | Not verified | Browser shows an existing connected Outlook connection; no successful invoice trigger/attachment run evidenced |
-| Power Automate orchestration | Diagnostic read flow passed; invoice flow not deployed | Manual trigger, OneDrive listing and SharePoint List read all succeeded in native-run screenshots |
+| Power Automate orchestration | Diagnostic read/write flows passed; invoice flow not deployed | Separate native runs successfully listed/created a file and read/created a List item; no invoice-chain success implied |
 | EXP-01 offline tests | Passed | Ten tests of comparison, workbook parsing, and mocked HTTP behavior; not live Azure evidence |
 | EXP-02 hosted refinement | Verified on the same exploratory invoice | Existing GPT-5 mini deployment; baseline 6/7 fields matched, source-grounded refinement 7/7; original baseline preserved |
 | EXP-03 bounded batch | Completed and locally replay-verified | Four DI analyses and four capped LLM requests; baseline 23/28 observations matched, refined 28/28; no automatic retries |
@@ -62,3 +62,6 @@ Follow-up storage discovery from the owner terminal reached Graph but returned 4
 
 
 On 3 December, native-run screenshots established successful OneDrive folder listing and SharePoint List retrieval through Power Automate. No cloud writes, Outlook intake, premium HTTP execution or full invoice chain are established by this read test. The selected storage root is now supported by a parameterized flow path and provisioning defaults; no folders or cloud configuration were changed by the local code fix. The updated team process requires separate email-intake and per-document workflows, conditional email archival, explicit exception handling and final year/month filing; alignment with those requirements is still pending. Detailed field/error specifications remain to be inspected before treating provisional rules as final.
+
+
+A subsequent isolated native write test on 3 December succeeded. OneDrive Create file and SharePoint Create item were green, and browser screenshots showed the created synthetic text file in the selected project folder and a matching entry in the existing test List. The file was displayed as Private. These observations establish configured connector writes, not successful PDF processing, complete content readback, premium HTTP entitlement, Outlook ingestion, final invoice-register setup, email archival or connected DI/LLM execution. The original screenshots and identifiers are not published; reviewed observations are held privately. No additional inference was needed.

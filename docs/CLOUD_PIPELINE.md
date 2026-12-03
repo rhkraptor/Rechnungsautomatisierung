@@ -92,3 +92,8 @@ Official references: [Graph list creation and permissions](https://learn.microso
 ## Verified native read milestone — 3 December 2026
 
 A user-executed manual diagnostic flow completed successfully. OneDrive folder listing and SharePoint Get items succeeded; the List action showed HTTP200 and a returned item. Evidence reviewed here is native-run screenshots, not a downloaded run export. This verifies the actions as configured; no write, email intake, premium HTTP, invoice processing or full-chain success follows. Current scripts use the selected project root through ProjectFolderPath rather than creating the older proposed root. Next verify one controlled synthetic file write and one disposable test-List entry, then configure the actual register and the revised two-workflow process.
+
+
+## Verified native write milestone — 3 December 2026
+
+The follow-up manual write flow passed OneDrive Create file and SharePoint Create item. Browser views showed the created synthetic text file in the selected project folder and its matching test List row. This establishes write access through the configured native connections for those test artifacts. It does not configure the final invoice register or verify PDF processing, conditional archive/move operations, premium HTTP, DI/LLM orchestration or review writeback. Preserve these diagnostic runs and artifacts as evidence; no cleanup is required to proceed. Next retrieve the updated field/error specification and reconcile the register schema and two-workflow design before provisioning invoice-processing resources.
