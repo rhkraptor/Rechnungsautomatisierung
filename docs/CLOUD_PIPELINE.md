@@ -6,13 +6,13 @@ The selected POC uses the owner's existing university OneDrive for PDFs/evidence
 
 The repository implements a Graph storage provisioner, register schema, stopped Power Automate definition generator, private configuration binder and offline cloud-receipt replay. These are **local implementation artifacts, not a deployed or tested cloud pipeline**. The agent's Graph-token discovery failed because its process could not decrypt the existing Azure CLI authentication cache. Earlier PAC authentication also encountered access-policy rejection. Browser access does not confer API authorization.
 
-The existing POC flow remains unchanged. It is an authenticated HTTP-request trigger followed by an Outlook email-send action; it is not invoice intake. Browser screenshots establish an Outlook connection and access to a simple personal List, not successful invoice processing or premium entitlement.
+A separate native diagnostic read flow has now passed, as recorded below. The existing email-send POC flow remains unchanged. It is an authenticated HTTP-request trigger followed by an Outlook email-send action; it is not invoice intake. Browser screenshots establish an Outlook connection and access to a simple personal List, not successful invoice processing or premium entitlement.
 
 ## Storage change
 
 ```text
 University OneDrive / My files
-└── DF-Invoice-Automation/
+└── Rechnungsautomatisierung/
     ├── 01-Invoices/     Original synthetic PDFs, named by record ID
     ├── 02-Evidence/     DI responses, source-only LLM requests and completions
     ├── 03-Review/       Private review handoffs
@@ -87,3 +87,8 @@ Follow `docs/TESTER_GUIDE.md` for annotation/review. Actual returned reviews req
 Run `python -B -m unittest discover -s tests -v`. New offline tests cover read-only versus additive setup, safe reuse, schema mismatch, foreign-host refusal, no unrelated-site provisioning, persistent-budget ordering, no inference retries, secure flow state, private binding, and rejection of tampered/missing receipts. They do not establish cloud API permissions, successful flow import, DLP approval, licensing, live connector functionality or end-to-end success.
 
 Official references: [Graph list creation and permissions](https://learn.microsoft.com/en-us/graph/api/list-create?view=graph-rest-1.0), [drive item metadata](https://learn.microsoft.com/en-us/graph/api/driveitem-get?view=graph-rest-1.0), [Outlook connector operations](https://learn.microsoft.com/en-us/connectors/office365/), [OneDrive connector and cross-drive limitations](https://learn.microsoft.com/en-us/connectors/onedriveforbusiness/), [SharePoint connector](https://learn.microsoft.com/en-us/connectors/sharepoint/), [Power Automate Management connector](https://learn.microsoft.com/en-us/connectors/flowmanagement/), [HTTP asynchronous behaviour](https://learn.microsoft.com/en-us/azure/connectors/connectors-native-http).
+
+
+## Verified native read milestone — 3 December 2026
+
+A user-executed manual diagnostic flow completed successfully. OneDrive folder listing and SharePoint Get items succeeded; the List action showed HTTP200 and a returned item. Evidence reviewed here is native-run screenshots, not a downloaded run export. This verifies the actions as configured; no write, email intake, premium HTTP, invoice processing or full-chain success follows. Current scripts use the selected project root through ProjectFolderPath rather than creating the older proposed root. Next verify one controlled synthetic file write and one disposable test-List entry, then configure the actual register and the revised two-workflow process.

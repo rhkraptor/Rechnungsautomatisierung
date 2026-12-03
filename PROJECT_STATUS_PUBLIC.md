@@ -1,8 +1,8 @@
 # Public project status
 
-Report version: 1.2.1
+Report version: 1.3.0
 
-Updated: 2026-11-17
+Updated: 2026-12-03
 
 This report contains public milestones only. It does not reproduce internal assessments, discussions, identities, resource details, or evidence artifacts.
 
@@ -14,9 +14,9 @@ This report contains public milestones only. It does not reproduce internal asse
 | EXP-01 reproducible runner | Implemented locally | Standard-library Python; read-only discovery, analysis, private evidence, seven-field comparison |
 | Azure Document Intelligence extraction | Verified for one synthetic single-page invoice | User-terminal run with environment-supplied key completed analysis; agent authentication/network restrictions remain |
 | EXP-01 Ground Truth comparison | 6 of 7 fields matched; overall mismatch | Supplier name was misclassified; invoice ID, both dates, subtotal, tax, and total matched |
-| Personal List browser access | Observed | A basic existing personal list is readable; invoice-register API/connector writes remain unverified |
+| Personal List connector read | Passed in user-executed diagnostic | Native Get items action succeeded with HTTP200 and a returned item; writes remain unverified |
 | Outlook intake | Not verified | Browser shows an existing connected Outlook connection; no successful invoice trigger/attachment run evidenced |
-| Power Automate orchestration | Not verified | Existing authenticated HTTP-trigger/email-send POC inspected; no recent runs shown, new invoice flow not deployed |
+| Power Automate orchestration | Diagnostic read flow passed; invoice flow not deployed | Manual trigger, OneDrive listing and SharePoint List read all succeeded in native-run screenshots |
 | EXP-01 offline tests | Passed | Ten tests of comparison, workbook parsing, and mocked HTTP behavior; not live Azure evidence |
 | EXP-02 hosted refinement | Verified on the same exploratory invoice | Existing GPT-5 mini deployment; baseline 6/7 fields matched, source-grounded refinement 7/7; original baseline preserved |
 | EXP-03 bounded batch | Completed and locally replay-verified | Four DI analyses and four capped LLM requests; baseline 23/28 observations matched, refined 28/28; no automatic retries |
@@ -24,10 +24,10 @@ This report contains public milestones only. It does not reproduce internal asse
 | Five-fixture policy replay | Completed locally | Five review-required records; missing mandatory number and duplicate pair also flagged; zero cloud calls or automatic approvals |
 | Annotation-first tester tool v2 | Implemented and privately packaged | One self-contained HTML; direct PDF viewer, blank human-reference form, CSV/JSON truth export, then normalized Same/Different comparison against separately imported predictions |
 | Review scale/interaction tests | Passed with limits | 1,000-document import and simulated-DOM standalone-script/CSP verification; real-browser/PDF/mobile QA still requires tester-device confirmation |
-| Connected pipeline evidence plan | Prepared; live chain not proven | Outlook, Power Automate and SharePoint receipts still absent; read-only CLI connection listing blocked by missing environment selection |
+| Connected pipeline evidence plan | Partial native read proof; full chain not proven | Read diagnostic succeeded; Outlook intake, invoice processing and writeback still require correlated run evidence |
 | Existing-reference review package | Built and source-hash checked | Five PDFs, imported workbook references and saved raw/refined values; zero new human annotations or reviews; private distribution only |
 | Tester and session guides | Prepared | Current-review and future annotation-first handoffs; public app-only ZIP separated from private data bundle; other chats must explicitly read the published status |
-| Combined offline suite | Passed | Sixty-four Python tests and thirty-three previously passed JavaScript tests; no hosted inference performed by tests |
+| Combined offline suite | Passed | Sixty-five Python tests and thirty-three previously passed JavaScript tests; no hosted inference performed by tests |
 
 The supplier name was present in a separate address-recipient field, while the primary supplier-name field selected a document heading. Raw extraction and expected values were preserved privately; no fallback was applied and the mismatch remains. The run took approximately 10.35 seconds including discovery, authentication, polling, and comparison; this is not an extraction-only latency benchmark. One invoice does not establish general accuracy. Entra-token extraction previously returned HTTP 401; its cause is unresolved.
 
@@ -59,3 +59,6 @@ The selected POC storage design is owner university OneDrive plus a personal Mic
 The attempted read-only Graph discovery failed before any API/storage changes because the agent could not decrypt the existing Azure CLI cache. Separate PAC sign-in attempts encountered user-interaction/access-policy restrictions. Browser availability does not establish API access, connector licensing or DLP approval. A fresh maximum of five DI analyses and five 1,024-completion-token refinements, without automatic retries, is approved for the connected test; zero have been consumed in this implementation step. No folders, lists, flows, sites, mailboxes or Azure resources were created by this step. Next: run scoped storage setup from the owner?s authenticated terminal, then validate connector binding/import and secret handling before any activation.
 
 Follow-up storage discovery from the owner terminal reached Graph but returned 404 on the initial default-drive GET; no mutations were attempted. Its cause is unresolved. A read-only identity/drive diagnostic and expected-owner guard are now implemented. Discovery enumerates existing drives by ID to avoid default-drive auto-provisioning. Three new regression tests pass. This is a diagnostic/safety fix, not proof of drive permissions or successful cloud setup.
+
+
+On 3 December, native-run screenshots established successful OneDrive folder listing and SharePoint List retrieval through Power Automate. No cloud writes, Outlook intake, premium HTTP execution or full invoice chain are established by this read test. The selected storage root is now supported by a parameterized flow path and provisioning defaults; no folders or cloud configuration were changed by the local code fix. The updated team process requires separate email-intake and per-document workflows, conditional email archival, explicit exception handling and final year/month filing; alignment with those requirements is still pending. Detailed field/error specifications remain to be inspected before treating provisional rules as final.

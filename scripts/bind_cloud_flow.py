@@ -11,6 +11,7 @@ import uuid
 from build_cloud_flow import create_flow
 from extract_invoice import ROOT, Blocked, valid_endpoint, write_json
 from refine_invoice import validate_endpoint
+from setup_cloud_storage import PROJECT
 
 
 def bind(targets, config):
@@ -23,6 +24,9 @@ def bind(targets, config):
     if (drive.scheme != 'https' or drive.netloc != site.netloc or drive.query or drive.fragment
             or not drive.path.startswith(site.path.rstrip('/') + '/')):
         raise Blocked('owner_drive_url_required')
+    project_path = targets.get('project_folder_path', '/' + PROJECT)
+    if not isinstance(project_path, str) or not re.fullmatch(r'/[A-Za-z0-9_-]{1,80}', project_path):
+        raise Blocked('invalid_project_folder_path')
     if set(config) != {"di_endpoint", "llm_endpoint", "deployment", "test_sender", "outlook_folder_id", "connections"}:
         raise Blocked("unexpected_or_missing_config_fields_no_credentials_allowed")
     di, llm = valid_endpoint(config["di_endpoint"]), validate_endpoint(config["llm_endpoint"])
@@ -40,7 +44,7 @@ def bind(targets, config):
         if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,200}", value):
             raise Blocked("invalid_existing_connection_name")
         refs[name]['connectionName'] = value
-    values = {'PersonalSiteUrl': targets['site_url'], 'DriveWebUrl': targets['drive_web_url'].rstrip('/'), 'RegisterId': targets['register_id'],
+    values = {'ProjectFolderPath': project_path, 'PersonalSiteUrl': targets['site_url'], 'DriveWebUrl': targets['drive_web_url'].rstrip('/'), 'RegisterId': targets['register_id'],
               'OutlookFolderId': config['outlook_folder_id'], 'TestSender': config['test_sender'],
               'DIEndpoint': di, 'LLMEndpoint': llm, 'Deployment': config['deployment']}
     for name, value in values.items():

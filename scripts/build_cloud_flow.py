@@ -40,6 +40,7 @@ def update(parameters, after=None):
 
 def create_flow():
     parameters = {"$connections": {"type": "Object", "defaultValue": {}},
+                  "ProjectFolderPath": {"type": "String", "defaultValue": "/Rechnungsautomatisierung"},
                   "$authentication": {"type": "SecureObject", "defaultValue": {}},
                   "EnableInference": {"type": "Bool", "defaultValue": False},
                   "MaximumInvoices": {"type": "Int", "defaultValue": 5},
@@ -59,10 +60,10 @@ def create_flow():
         "actions": {}, "else": {"actions": {"Reject_PDF": update({"item/ProcessingStatus": "blocked", "item/ValidationJson": '{"reason":"invalid_pdf"}'})}}, "runAfter": {"Get_PDF": ["Succeeded"]}}
     valid = process["Check_PDF"]["actions"]
     valid["Store_PDF"] = connector("shared_onedriveforbusiness", "CreateFile", {
-        "folderPath": "/DF-Invoice-Automation/01-Invoices", "name": "@concat(outputs('Record_id'),'.pdf')",
+        "folderPath": "@concat(parameters('ProjectFolderPath'),'/01-Invoices')", "name": "@concat(outputs('Record_id'),'.pdf')",
         "body": "@base64ToBinary(body('Get_PDF')?['contentBytes'])"})
     valid["Mark_processing"] = update({"item/ProcessingStatus": "processing", "item/DocumentItemId": "@body('Store_PDF')?['Id']",
-        "item/DocumentUrl": "@concat(parameters('DriveWebUrl'),'/DF-Invoice-Automation/01-Invoices/',outputs('Record_id'),'.pdf')"}, "Store_PDF")
+        "item/DocumentUrl": "@concat(parameters('DriveWebUrl'),parameters('ProjectFolderPath'),'/01-Invoices/',outputs('Record_id'),'.pdf')"}, "Store_PDF")
     valid["DI_analyze"] = action("Http", {
         "uri": "@concat(parameters('DIEndpoint'),'/documentintelligence/documentModels/prebuilt-invoice:analyze?api-version=2024-11-30&locale=de-DE&pages=1')",
         "method": "POST", "headers": {"Ocp-Apim-Subscription-Key": "@parameters('DIKey')", "Content-Type": "application/pdf"},
@@ -80,7 +81,7 @@ def create_flow():
     valid["Trusted_poll_URL"] = {"type": "If", "expression": "@startsWith(coalesce(outputs('DI_analyze')?['headers']?['Operation-Location'],''),concat(parameters('DIEndpoint'),'/documentintelligence/'))",
         "actions": {"Poll_DI": poll}, "else": {"actions": {"Invalid_poll_URL": action("Compose", "No follow-up request was sent to an untrusted operation URL.")}}, "runAfter": {"Reset_DI_result": ["Succeeded"]}}
     valid["Store_DI"] = connector("shared_onedriveforbusiness", "CreateFile", {
-        "folderPath": "/DF-Invoice-Automation/02-Evidence", "name": "@concat(outputs('Record_id'),'.di.private.json')", "body": "@string(variables('DIResult'))"}, "Trusted_poll_URL")
+        "folderPath": "@concat(parameters('ProjectFolderPath'),'/02-Evidence')", "name": "@concat(outputs('Record_id'),'.di.private.json')", "body": "@string(variables('DIResult'))"}, "Trusted_poll_URL")
     valid["DI_succeeded"] = {"type": "If", "expression": "@and(equals(variables('DIResult')?['status'],'succeeded'),greater(length(coalesce(variables('DIResult')?['analyzeResult']?['content'],'')),0),lessOrEquals(length(coalesce(variables('DIResult')?['analyzeResult']?['content'],'')),12000))",
         "actions": {}, "else": {"actions": {"DI_blocked": update({"item/ProcessingStatus": "blocked", "item/ValidationJson": '{"reason":"di_failed_or_source_bounds"}'})}}, "runAfter": {"Store_DI": ["Succeeded"]}}
     extraction = valid["DI_succeeded"]["actions"]
@@ -89,11 +90,11 @@ def create_flow():
     payload["messages"][1]["content"] = "@variables('DIResult')?['analyzeResult']?['content']"
     extraction["LLM_request"] = action("Compose", payload)
     extraction["Store_request"] = connector("shared_onedriveforbusiness", "CreateFile", {
-        "folderPath": "/DF-Invoice-Automation/02-Evidence", "name": "@concat(outputs('Record_id'),'.request.private.json')", "body": "@string(outputs('LLM_request'))"}, "LLM_request")
+        "folderPath": "@concat(parameters('ProjectFolderPath'),'/02-Evidence')", "name": "@concat(outputs('Record_id'),'.request.private.json')", "body": "@string(outputs('LLM_request'))"}, "LLM_request")
     extraction["LLM_refine"] = action("Http", {"uri": "@concat(parameters('LLMEndpoint'),'/openai/v1/chat/completions')", "method": "POST",
         "headers": {"api-key": "@parameters('LLMKey')", "Content-Type": "application/json"}, "body": "@outputs('LLM_request')"}, "Store_request", operationOptions="DisableAsyncPattern")
     extraction["Store_LLM"] = connector("shared_onedriveforbusiness", "CreateFile", {
-        "folderPath": "/DF-Invoice-Automation/02-Evidence", "name": "@concat(outputs('Record_id'),'.llm.private.json')", "body": "@string(body('LLM_refine'))"}, "LLM_refine")
+        "folderPath": "@concat(parameters('ProjectFolderPath'),'/02-Evidence')", "name": "@concat(outputs('Record_id'),'.llm.private.json')", "body": "@string(body('LLM_refine'))"}, "LLM_refine")
     extraction["LLM_complete"] = {"type": "If", "expression": "@and(equals(body('LLM_refine')?['choices']?[0]?['finish_reason'],'stop'),empty(body('LLM_refine')?['choices']?[0]?['message']?['refusal']))",
         "actions": {}, "else": {"actions": {"LLM_blocked": update({"item/ProcessingStatus": "blocked", "item/ValidationJson": '{"reason":"llm_incomplete_or_refused"}'})}}, "runAfter": {"Store_LLM": ["Succeeded"]}}
     refined = extraction["LLM_complete"]["actions"]

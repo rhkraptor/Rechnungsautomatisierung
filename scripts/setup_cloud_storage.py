@@ -17,7 +17,7 @@ import uuid
 from extract_invoice import ROOT, Blocked, NoRedirect, cli, write_json
 
 GRAPH = "https://graph.microsoft.com/v1.0"
-PROJECT = "DF-Invoice-Automation"
+PROJECT = "Rechnungsautomatisierung"
 FOLDERS = ("01-Invoices", "02-Evidence", "03-Review", "04-Exports")
 REGISTER = "DF-Invoice-Register"
 FIELDS = ("VendorName", "InvoiceId", "InvoiceDate", "DueDate", "SubTotal", "TotalTax", "InvoiceTotal")
@@ -175,7 +175,7 @@ def provision(graph, apply=False, expected_owner=None):
         if not register:
             register = graph.call("POST", base, register_schema())
             verify_columns(graph.collection(base + "/" + quote(register["id"], safe="") + "/columns"), register_schema()["columns"])
-    target.update(project_folder_id=folder["id"] if folder else None,
+    target.update(project_folder_path='/' + PROJECT, project_folder_id=folder["id"] if folder else None,
                   folders={name: value["id"] if value else None for name, value in children.items()},
                   register_id=register["id"] if register else None,
                   ready=bool(register and folder and all(children.get(name) for name in FOLDERS)))

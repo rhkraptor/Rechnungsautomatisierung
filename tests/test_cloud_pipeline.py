@@ -222,6 +222,15 @@ class ReplayTests(unittest.TestCase):
 
 
 class BindingTests(unittest.TestCase):
+    def test_selected_project_root_is_bound_and_unrelated_paths_are_refused(self):
+        targets, config = self.inputs()
+        targets['project_folder_path'] = '/Rechnungsautomatisierung'
+        result = binding.bind(targets, config)
+        self.assertEqual(result['properties']['definition']['parameters']['ProjectFolderPath']['defaultValue'], targets['project_folder_path'])
+        self.assertNotIn('DF-Invoice-Automation', json.dumps(result))
+        targets['project_folder_path'] = '/../unrelated'
+        with self.assertRaises(storage.Blocked): binding.bind(targets, config)
+
     def inputs(self):
         targets = {'ready': True, 'site_url': 'https://example-my.sharepoint.com/personal/example',
                    'drive_web_url': 'https://example-my.sharepoint.com/personal/example/Documents', 'register_id': 'example-register'}
