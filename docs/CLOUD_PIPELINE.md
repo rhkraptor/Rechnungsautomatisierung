@@ -1,3 +1,38 @@
+# Current two-workflow implementation plan
+
+Updated: 2026-12-04 after source reconciliation. [Architecture](ARCHITECTURE.md) is the current design; [proof plan](PIPELINE_PROOF_PLAN.md) owns FR/test/evidence trace. The implementation and native register are not deployed. Detailed source quotes, workbook locations, discussions and decision owners remain in the private reconciliation.
+
+## Discrepancies and pending decisions
+
+| Area | Existing artifact / gap | Proposed reconciliation | Approval/evidence gate |
+|---|---|---|---|
+| Storage | Owner work/school OneDrive plus personal List differs from reference SharePoint file storage | Explicit input/final/evidence folder and List mapping; correct OneDrive trigger; cloud-only operation | Owner selected POC adaptation; team access/handoff acceptance and authorized-user test pending |
+| Flow split | Existing generator is a single stopped draft | Separate email intake/storage/archive from stable per-PDF processing | Review contracts; do not activate old generator as final design |
+| Business fields | Seven-field v0.1 and legacy text-column schema | Nullable ingestion; required supplier/number/date/gross gates; due date optional; case/receipt/status/time required; final link and error reason conditional | Schema types, decimal/currency handling and status vocabulary not frozen |
+| Source conflicts | Overview/deep workflow disagree on mail archive timing; failure table uses success labels on error rows | Propose detailed Workflow 1 archive-after-save behavior and truthful failure states | Business owners must confirm corrections; originals stay unchanged |
+| Duplicates | v0.1 preserves case/punctuation and marks both cases | Specify character variants and stop normal progression; retain original/new-case provenance | Case/punctuation/leading-zero equivalence and review/original handling pending |
+| Review | Offline tool exists, no real decisions/writeback | Explicit human boundary, versioned decisions and conditional continuation | Tester acceptance and actual update/readback pending |
+| Filing | No final year/month naming/link contract | Safe invoice-date_number_supplier name, collision policy, original provenance, link before completion | Missing-key, collision and archive/link failure tests required |
+| Evidence | Component runs and native diagnostics only | Correlated two-flow receipts plus expanded negative cases | No end-to-end/production claim before execution |
+
+## Safe implementation order
+
+1. Preserve reviewed source snapshots and unresolved conflicts. Source workbook was read and freshly hash-matched to the prior copy; all three diagrams were visually inspected. An independent session's inability to read a source is not proof this workspace lacks it. Business-input provenance remains unverified.
+2. Confirm the storage mapping and team access separately for files, List, flows and mailbox. Confirm duplicate normalization, stop/review semantics and which completed original may change.
+3. Define register and state contracts: stable identity, receipt time, nullable raw/refined/canonical fields, gross/net/tax separation, status history, error reason, final link and review provenance. Proposed technical timestamps must preserve original date semantics. Approve truthful failure labels and allowed transitions.
+4. Define Workflow 1 behavior for each attachment, relevance, no/mixed attachments, partial save and archive failures. Persist transport identity so redelivery cannot silently duplicate files or inference. Do not invent a permanent independent mail-status register.
+5. Define Workflow 2 case/readability, identification/cost extraction, partial persistence, business gates, duplicate stop, review continuation, year/month final filing and link/closure. Isolate faults per case and preserve the global bounded-call guard across both flows.
+6. Implement and verify offline first, preserving legacy experiment code/results. Test connector parameter/runtime parity, licensing/DLP, deployment rights and security in the existing authorized environment before any activation.
+7. Explain exact cloud changes and use a supported validated deployment route. Keep inference disabled until bounded live-test authorization is applied. Existing-resource/site/mailbox restrictions remain.
+8. Execute only approved synthetic tests and record correlated results, including actual human review. See the proof plan for budget and the separate larger acceptance suite.
+
+Suggested production naming must distinguish POC and production; reuse/rename/replacement requires a component inventory and explicit effects review. No new infrastructure is authorized by a name.
+
+## Historical implementation reference — not the current deployment contract
+
+The sections below describe the earlier single-flow generator and schema. Commands are reproducibility references, not instructions to run --apply or activate now. The legacy schema/statuses, seven-field gates, draft traversal and metadata-discovery failures are historical; successful CLI discovery does not fix direct Graph drive visibility or validate this draft. Reconcile this plan before any provisioning. No deployment or inference was performed by this documentation audit.
+
+
 # OneDrive and Lists POC implementation
 
 ## Scope and actual state

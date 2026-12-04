@@ -1,27 +1,51 @@
-# Current POC storage decision
+# Invoice automation architecture
 
-The selected implementation uses existing university OneDrive for synthetic invoice PDFs/evidence and an owner personal Microsoft List for structured records. Power Automate remains the orchestrator, with existing DI and GPT-5 mini components. See [cloud implementation](CLOUD_PIPELINE.md). A shared authorized project site remains a possible later migration target, not a requirement to create a site now. Personal ownership, separate folder/list sharing and connector compatibility are explicit limitations. The native cloud draft is not deployed and the full chain is not proven.
+Updated: 2026-12-04. This is the current proposed POC architecture, not a deployed workflow. See [implementation plan](CLOUD_PIPELINE.md), [proof plan](PIPELINE_PROOF_PLAN.md) and [public status](../PROJECT_STATUS_PUBLIC.md). Earlier single-flow/shared-site designs are historical references.
 
-# Architecture and validation scope
+## Two independent workflows
 
-## Proposed flow
+```mermaid
+flowchart TD
+    M[Existing Outlook mailbox] --> W1[Workflow 1: inspect each attachment]
+    W1 --> S[Save each eligible PDF in existing work/school OneDrive input folder]
+    S --> A{All relevant PDFs durably saved?}
+    A -->|Yes| E[Archive email]
+    A -->|No| X[Keep email and record failure]
+    S --> W2[Workflow 2: one stable case per source PDF]
+    W2 --> D[Readability and existing DI invoice extraction]
+    D --> G[Source-only GPT refinement]
+    G --> R[Persist partial values in personal Microsoft List]
+    R --> V[Validate fields and check duplicates]
+    V -->|Exception or uncertainty| H[Stop normal progression and request review]
+    V -->|Pass agreed gates| F[File by invoice year/month and safe filename]
+    F --> L[Save final link and completion status]
+    H --> Q[Verified human decision and authorized continuation]
+```
 
-Power Automate receives synthetic invoice attachments from an existing mailbox, stores source documents in an existing authorized SharePoint site, requests extraction through Azure Document Intelligence, validates the response, and records approved structured data in a SharePoint list. Missing or uncertain data should follow agreed review rules.
+Mail archival belongs to Workflow 1 after successful source storage; it must not wait for, or imply success of, Workflow 2. Mixed attachments, relevance, partial storage failures and redelivery need explicit acceptance rules before activation. A separate permanent mail-status database is not required; durable attachment identity and retry evidence still need a design.
 
-This is a proposed design. Authentication, API access, connector licensing, permissions, field schema, duplicate keys, review routing, and acceptance thresholds remain to be verified or agreed. Extraction service choice alone does not establish compliance with any academic GenAI requirement.
+The selected prototype uses an existing owner work/school OneDrive folder and a personal Microsoft List. The reference process uses SharePoint file storage. These are different connector/trigger/permission targets: the owner selected the prototype adaptation, while team handoff/access acceptance remains pending. Do not select an unrelated site or create a site. Folder sharing does not grant List, mailbox or flow access. Cloud execution must not depend on local sync or a running PC.
 
-Treat extracted text and model output as untrusted data. Do not execute it as code or commands. Never infer paid status from invoice contents alone. Reminder reporting and visualization are deferred until the core flow is demonstrated.
+## Data and acceptance boundaries
 
-## Planned synthetic scenarios
+Keep raw extraction, refined candidates, canonical values and reviewed effective values distinct. Ground Truth is evaluation input only and never enters DI/GPT prompts. Identification fields and cost fields are business data groups; DI followed by GPT is a technical sequence and does not by itself prove both groups or line items were validated.
 
-| Scenario | Intended observation |
+Proposed minimum document gates are supplier, invoice number, invoice date and gross total including tax. Due date is optional in the newer field contract; net/tax remain separately retained. System case ID, email receipt metadata, processing status and status-change time are required. The source receipt field is a date; retaining a full UTC timestamp for latency evidence is a proposed technical extension, with timezone/display mapping to verify. Missing source fields must remain nullable during ingestion. Final document link is conditionally required for completion and an error reason for failure.
+
+The existing [v0.1 validator](VALIDATION_POLICY.md) is a historical seven-field experimental policy, not the implemented version of this proposed business contract. Preserve its scores and fixtures. Final state vocabulary, duplicate character normalization, currency/rounding and review continuation remain decision gates. No payment, accounting posting or inferred paid status is implemented.
+
+Duplicate business keys use supplier plus invoice number, but their exact character-variant equivalence is unresolved. Stop normal processing on a suspected duplicate; retain evidence. Do not silently delete, merge, reject an accounting transaction or reopen a completed original merely because another delivery matches. Transport idempotency is a different concern from a repeated invoice key.
+
+## Current evidence and limitations
+
+Five related synthetic PDFs have separate component evidence. Isolated native storage read/write checks passed, and CLI metadata discovery works. The three existing flows are diagnostics/tests. The two invoice workflows, final register, review writeback and correlated end-to-end demonstration are not deployed/proven. The stopped generator remains a legacy single-flow draft, not a native import package. Runtime/licensing/DLP, team access and deployment rights require actual verification.
+
+| Synthetic scenario | Planned observation |
 |---|---|
-| Standard invoice | Compare extracted header fields and amounts with explicit expected values |
-| Missing invoice number | Preserve absence without inventing a number; review behavior remains to be agreed |
-| Original invoice | Establish a reference record for a duplicate comparison |
-| Duplicate invoice | Compare matching invoice data; detection key and handling remain to be agreed |
-| Two invoice positions | Check totals and, if included in scope, both line items |
+| Standard invoice | Compare header fields, preserve disagreements and follow agreed gates |
+| Missing invoice number | Preserve absence and partial values; stop for review, invent no number |
+| Original invoice | Retain a stable case and final disposition for duplicate comparison |
+| Duplicate invoice | Stop the new matching case; exact original/new-case behavior awaits approval |
+| Two positions | Compare header totals; item-level validation is not yet demonstrated |
 
-These descriptions are not executed test results. No original PDFs or workbooks are included. Any future public fixtures must be newly reviewed, fully synthetic, and free of identifying metadata. Additional independent cases will be needed before drawing general accuracy conclusions.
-
-Keep expected values, observed values, execution dates, configuration versions, timing, and deviations distinct. Store detailed evidence privately; publish only reviewed aggregates without identifiers.
+Additional independent data is needed before general accuracy claims. Detailed sources, team discussions, workbook cells, diagrams and run evidence remain private. Public documentation contains generic design deltas only.

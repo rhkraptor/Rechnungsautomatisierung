@@ -5,18 +5,18 @@ A university Digital Factory project exploring AI-assisted invoice processing wi
 ## Proposed architecture
 
 ```text
-Existing Outlook mailbox -> Power Automate -> University OneDrive PDFs
-                                          -> Azure Document Intelligence
-                                          -> GPT-5 mini refinement
-                                          -> Validation and tester review
-                                          -> Personal Microsoft List register
+Workflow 1: Existing Outlook -> inspect each attachment -> OneDrive PDF input
+            -> archive email only after all relevant PDFs are saved
+Workflow 2: New PDF -> stable case -> DI -> source-only GPT refinement
+            -> personal Microsoft List -> validation/duplicate checks
+            -> review or year/month final filing -> verified link and closure
 ```
 
 Power Automate is the primary workflow environment. Python will support automated validation and tests; PowerShell and Azure CLI will support reproducible configuration and diagnostics where practical. Existing DI/LLM component experiments have evidence; the connected cloud pipeline is not deployed or demonstrated. See the [cloud implementation guide](docs/CLOUD_PIPELINE.md).
 
 ## Status
 
-Repository preparation and public documentation are available. DI extraction and hosted refinement have saved component evidence. Connector integration and the connected end-to-end workflow remain unverified. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
+Repository preparation and public documentation are available. DI extraction and hosted refinement have saved component evidence. Isolated native OneDrive/List reads and writes passed; CLI discovery works. The connected invoice workflow remains unimplemented/unproven. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
 
 ## Development setup
 
@@ -32,7 +32,7 @@ EXP-01 now provides a standard-library Python extraction runner and offline test
 
 [EXP-03](docs/EXP-03.md) completed a bounded four-file evaluation: DI baseline 23/28 observation matches, source-grounded refinement 28/28 (27 populated values plus one correct absence). Reports keep observation scores separate from provisional review dispositions. The fixtures include a duplicate pair and share layout characteristics; these results do not establish general accuracy or production readiness.
 
-[Validation policy v0.1](docs/VALIDATION_POLICY.md) now requires all seven fields, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier/invoice number. The local replay placed all five saved fixtures in a private review queue without new cloud calls or automatic approvals. Correct extraction and workflow acceptance remain separate outcomes.
+The historical experimental [validation policy v0.1](docs/VALIDATION_POLICY.md) requires all seven fields, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier/invoice number. The local replay placed all five saved fixtures in a private review queue without new cloud calls or automatic approvals. Correct extraction and workflow acceptance remain separate outcomes. The newer minimum business-field contract and duplicate/status semantics still require a separately versioned implementation; see the current architecture and cloud plan.
 
 ## Portable tester review
 
@@ -46,7 +46,7 @@ Developer verification includes 1,000-document import and simulated-DOM tests ex
 
 For immediate review using existing references and extractions, see the [tester quick guide](docs/TESTER_GUIDE.md). The private ready-review package includes embedded PDFs and opens directly in comparison mode; workbook imports are labelled separately from new human annotations. A separate app-only ZIP contains no invoice data. For a new chat, start with the [session handoff](docs/SESSION_HANDOFF.md).
 
-The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Automate, existing DI/LLM resources, validation, private tester review and existing SharePoint storage/writeback. The current POC selects university OneDrive plus a personal Microsoft List. Existing component runs are verified; the connected cloud chain is not. Local Graph provisioning, stopped-flow generation/private binding and receipt replay are now implemented. Graph discovery stopped at an authentication-cache decryption failure; no cloud resources were changed or inference calls made. Native full-policy parity and review writeback remain pending. Environment connections, licensing/DLP, validation execution path and a fresh call budget are gates before a genuine five-invoice end-to-end demonstration.
+The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps the two workflows to FR-01 through FR-10 and actual proof receipts. The owner selected existing work/school OneDrive plus a personal Microsoft List; team access/handoff and the storage deviation from the reference shared-site design still need acceptance. Existing component runs are verified; the connected chain is not. The old stopped-flow generator/schema remain historical drafts, not a validated deployment. Source reconciliation is documented in the [cloud plan](docs/CLOUD_PIPELINE.md); schema/status, duplicate normalization, archive behavior, runtime parity, licensing/DLP, deployment rights and actual review/writeback remain gates. Respect the existing unconsumed bounded connected-test budget; no additional calls are authorized by this documentation.
 
 ## Layout
 
@@ -54,7 +54,7 @@ The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps Outlook, Power Au
 |---|---|
 | `src/` | Pure local invoice-validation and review rules |
 | `tests/` | Offline extraction/comparison tests using invented fixtures |
-| `scripts/` | EXP-01 extraction runner; no provisioning commands |
+| `scripts/` | Experiment, validation, stopped-draft and guarded storage utilities |
 | `powerautomate/` | Sanitized workflow documentation and future reviewed definitions |
 | `config/` | Placeholder configuration template |
 | `docs/` | Public architecture and publication policy |

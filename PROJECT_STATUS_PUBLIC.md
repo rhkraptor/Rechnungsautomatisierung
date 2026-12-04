@@ -1,10 +1,18 @@
 # Public project status
 
-Report version: 1.4.0
+Report version: 1.5.0
 
 Updated: 2026-12-04
 
 This report contains public milestones only. It does not reproduce internal assessments, discussions, identities, resource details, or evidence artifacts.
+
+## Source reconciliation checkpoint
+
+The requirements workbook was accessed and a fresh download matched the saved original hash; three process diagrams were visually inspected. Current architecture, cloud implementation order and proof trace are reconciled in the existing documents. The trace includes technical-failure isolation (FR-10) as well as the two workflows. A source access limitation reported by another session does not apply to this inspection.
+
+Remaining decisions include team acceptance/access for owner OneDrive plus personal List, exact duplicate character equivalence and new/original handling, status/error vocabulary, mixed attachments, redelivery and filename collisions. Source overview/detail archival ordering and misleading success labels in the failure table conflict; proposed corrections are not silently treated as approved. No source documents, original diagrams or private discussions are published.
+
+Historical seven-field validation and experiment scores remain unchanged. The generator and schema still implement an older stopped single-flow draft. This documentation audit creates no cloud configuration, live inference, deployment or new completed task. Economic baseline inputs remain assumptions until provenance and measurements are established.
 
 ## Current POC checkpoint
 

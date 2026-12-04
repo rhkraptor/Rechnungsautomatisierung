@@ -1,6 +1,8 @@
 # Local validation and tester review - policy v0.1
 
-## Current project decisions
+This document describes implemented historical experiment behavior, not the final business acceptance contract. New minimum-field and duplicate/status requirements are proposed in ARCHITECTURE.md and CLOUD_PIPELINE.md; decisions and implementation remain pending. The 2026-12-04 audit changes no legacy code, fixtures or scores.
+
+## Historical experiment decisions
 
 All seven fields are mandatory: supplier, invoice number, invoice date, due date, net amount, VAT amount, and gross amount. Missing or invalid fields require review. A correctly extracted absence can match Ground Truth during an experiment while still failing this completeness policy.
 
