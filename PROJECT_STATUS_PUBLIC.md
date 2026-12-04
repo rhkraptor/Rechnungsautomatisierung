@@ -1,10 +1,24 @@
 # Public project status
 
-Report version: 1.3.1
+Report version: 1.4.0
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
 This report contains public milestones only. It does not reproduce internal assessments, discussions, identities, resource details, or evidence artifacts.
+
+## Current POC checkpoint
+
+The complete POC remains unfinished. Separate extraction/refinement experiments and native storage read/write diagnostics passed. Automatic email intake, in-flow DI/GPT processing, final register configuration, validation/review routing and final filing still require connected implementation and evidence. Tester acceptance remains pending.
+
+Azure CLI management authentication and read access to the existing extraction resource passed. PAC 2.16.1 environment/connection discovery and workspace-local Power Automate PowerShell flow discovery passed after interactive sign-in. These checks do not prove deployment rights, premium entitlement or direct Graph drive access. Earlier authentication failures below are historical and specific to their access routes.
+
+Storage uses an existing work/school OneDrive folder and a personal Microsoft List. Two decoupled flows are planned: email attachment intake, followed by per-document processing. Gross invoice total includes tax; net and tax remain separate. Newer minimum business-field requirements still need implementation; the historical all-seven-fields experiment policy below is preserved as an experiment, not final production acceptance criteria.
+
+Next: configure the register and folders, implement both flows, then demonstrate the five synthetic scenarios with correlated evidence. No connected inference calls were made during these access checks. The existing bounded test authorization remains separate from production operation.
+
+Before production rollout, document consistent names distinguishing POC and production components. Review reuse, renaming or replacement per component; no new infrastructure or destructive migration is implied. A production label alone does not establish production readiness.
+
+Other ChatGPT project sessions must explicitly retrieve this report and docs/SESSION_HANDOFF.md from the current GitHub commit. Publishing does not automatically synchronize existing chats.
 
 | Milestone | Status | Evidence scope |
 |---|---|---|
@@ -61,7 +75,7 @@ The attempted read-only Graph discovery failed before any API/storage changes be
 Follow-up storage discovery from the owner terminal reached Graph but returned 404 on the initial default-drive GET; no mutations were attempted. Its cause is unresolved. A read-only identity/drive diagnostic and expected-owner guard are now implemented. Discovery enumerates existing drives by ID to avoid default-drive auto-provisioning. Three new regression tests pass. This is a diagnostic/safety fix, not proof of drive permissions or successful cloud setup.
 
 
-On 3 December, native-run screenshots established successful OneDrive folder listing and SharePoint List retrieval through Power Automate. No cloud writes, Outlook intake, premium HTTP execution or full invoice chain are established by this read test. The selected storage root is now supported by a parameterized flow path and provisioning defaults; no folders or cloud configuration were changed by the local code fix. The updated team process requires separate email-intake and per-document workflows, conditional email archival, explicit exception handling and final year/month filing; alignment with those requirements is still pending. Detailed field/error specifications remain to be inspected before treating provisional rules as final.
+On 3 December, native-run screenshots established successful OneDrive folder listing and SharePoint List retrieval through Power Automate. No cloud writes, Outlook intake, premium HTTP execution or full invoice chain are established by this read test. The selected storage root is now supported by a parameterized flow path and provisioning defaults; no folders or cloud configuration were changed by the local code fix. The updated team process requires separate email-intake and per-document workflows, conditional email archival, explicit exception handling and final year/month filing; alignment with those requirements is still pending. The field/error specification has since been retrieved; its updated rules still need implementation before treating provisional gates as final.
 
 
 A subsequent isolated native write test on 3 December succeeded. OneDrive Create file and SharePoint Create item were green, and browser screenshots showed the created synthetic text file in the selected project folder and a matching entry in the existing test List. The file was displayed as Private. These observations establish configured connector writes, not successful PDF processing, complete content readback, premium HTTP entitlement, Outlook ingestion, final invoice-register setup, email archival or connected DI/LLM execution. The original screenshots and identifiers are not published; reviewed observations are held privately. No additional inference was needed.
