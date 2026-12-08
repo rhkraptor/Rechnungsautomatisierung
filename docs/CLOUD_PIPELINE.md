@@ -1,3 +1,50 @@
+# Workflow 1 implementation checkpoint — 2026-12-08
+
+The current diagnostic slice is deployed and activated through the documented Dataverse Web API. Two full co-owner grants were applied and read back; an actual tester login/run-history check is still pending. PAC lists the new flow. It filters fresh Inbox messages by a verified sender and `[POC-RECHNUNG] TC-`, then reads shared-folder metadata only. It contains **no file-write, archive, register-create or DI/GPT actions**. Activation is not a successful trigger run.
+
+## Implemented code and reproducibility
+
+| Component | Actual scope |
+|---|---|
+| `src/mail_intake.py` | Executable adapter contract: independent PDF saves, readback receipts, idempotency for identical transport IDs, mixed/invalid/partial-failure retention, conditional archive, safe test-only failure isolation |
+| `src/poc_contract.py` | Gross-only minimum fields, DUP-01 completed-original lookup, stage errors and safe final filename/year-month path |
+| `refine_invoice.build_poc_payload/validate_poc_fields` | New gross-only request/grounding adapter; historical seven-field builders/results unchanged |
+| `scripts/build_intake_flow.py` | Stopped full native intake candidate, current register schema and diagnostic-only first slice; no cloud calls |
+| `scripts/deploy_intake_diagnostic.py` | Approved diagnostic lifecycle via documented Dataverse APIs; private config, caller/organization checks, no retries, per-attempt evidence, no generic Flow-service mutations |
+
+```powershell
+# Offline candidate generation; private output only.
+python -B scripts/build_intake_flow.py
+# First copy the example to a NEW private config and replace placeholders using verified metadata.
+python -B scripts/deploy_intake_diagnostic.py --config private/intake/config.private.json
+# Read back an already created diagnostic; no cloud mutation.
+python -B scripts/deploy_intake_diagnostic.py --config private/intake/config.private.json --stage inspect
+```
+
+The example is `config/intake-diagnostic.example.json`. Mutation stages require both the relevant user approval and `--apply-approved`: `create`, `share`, `update-stopped`, `activate-diagnostic`. They are not blanket authorization for another environment, another flow or full processing. Identity lookup checks use both directory and Dataverse IDs; flow co-ownership does not transfer mailbox ownership or file/List access. Connection references bind existing connections without copying credentials.
+
+A real tenant validation error rejected secure outputs on a Compose action. The new builder now protects connector inputs/outputs without that unsupported built-in setting; the corrected diagnostic activated successfully. This does not certify every action in the full candidate. The historical generator remains unchanged and unvalidated.
+
+Microsoft documents solution-aware flow creation, sharing and activation through Dataverse; direct Flow-service mutation APIs are explicitly unsupported. See [manage flows with code](https://learn.microsoft.com/en-us/power-automate/manage-flows-with-code) and [flow sharing](https://learn.microsoft.com/en-us/power-automate/guide-to-cloud-flow-sharing-permissions).
+
+## Actual feasibility gates
+
+1. **Tester and trigger:** server-side co-owner grants are verified, but a tester must confirm the flow appears and edit/run-history access works. Then one fresh controlled diagnostic email is needed. No emails were sent by the agent. Do not announce ordered invoice testing ready without the isolated run.
+2. **Operational shared folder:** direct Graph site read succeeded but drive enumeration was empty; direct SharePoint REST folder read returned HTTP 401. Neither proves absence of the folder. The OneDrive connector cannot use another account's drive/shortcut. The existing SharePoint connector on that existing personal site's library is the proposed alternative and now the diagnostic target. No location was switched or migrated.
+3. **Full intake:** the local native candidate reserves one per-PDF case/transport receipt in the invoice register, probes before create, verifies returned bytes and file identity, and archives only when every attachment is an eligible saved PDF. It does not create a permanent independent mail-status database. Native case schema, connector binary representation, ID length, concurrent writers, redelivery and error recovery need validation. Repeated deliveries with changed connector IDs are not proven idempotent.
+4. **Workflow 2:** must reuse the case and wait for `SourceState=Stored`; file-created events can precede the receipt update. Independent trigger and readiness handling remain unimplemented/unverified. Source text/hash, budget reservation, DI/GPT parity, current validation, persistent completed-only DUP-01 lookup, review, final filing and link/closure must then be connected.
+5. **Current sources:** gross-only and DUP-01 decisions are reflected in code. The latest linked requirements export contains FR-01–FR-09 and stage error rules; the linked test workbook contains TC-01–TC-05, not TC-15. The dated checkpoint's TC-15/FR-10 proposal is implemented offline using existing errors, with no new general technical-error status. Exact updated acceptance-row mapping remains a dependency.
+6. **Costs and acceptance:** diagnostic work consumes zero DI/GPT attempts. The existing five-plus-five, 1,024-completion-token, no-retry bound remains. Larger acceptance, actual human review, runtime/license/DLP and production readiness remain separate gates.
+
+## Next approved boundary
+
+The user authorized the named diagnostic deployment, two co-owner grants and read-only synthetic operation only. Full file writes, email moves, register/folder creation, storage permission changes and inference activation are **not** authorized by that diagnostic approval. After native folder/trigger and tester checks, prepare the exact additive register/bindings/processing diff for approval. Retain the same flow identity and repository as the implementation evolves.
+
+Use [architecture](ARCHITECTURE.md) and [proof plan](PIPELINE_PROOF_PLAN.md) for the current contract. The following earlier plans are retained as history; net/tax target-field wording, unresolved duplicate decisions and older access failures there are superseded by this checkpoint.
+
+## Historical implementation plans — not activation instructions
+
+
 # Current two-workflow implementation plan
 
 Updated: 2026-12-04 after source reconciliation. [Architecture](ARCHITECTURE.md) is the current design; [proof plan](PIPELINE_PROOF_PLAN.md) owns FR/test/evidence trace. The implementation and native register are not deployed. Detailed source quotes, workbook locations, discussions and decision owners remain in the private reconciliation.

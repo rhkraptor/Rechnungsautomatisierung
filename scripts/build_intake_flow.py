@@ -1,0 +1,250 @@
+"""Build the current stopped Workflow 1 and gross-only register schema offline.
+
+Uses documented Outlook/SharePoint connector operations. SharePoint is a proposed
+binding to an existing shared OneDrive site's library, NOT a proven connection.
+No deployment, permission grant, file creation in cloud, email or inference occurs.
+"""
+from copy import deepcopy
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+import uuid
+
+from build_cloud_flow import action, connector, SECURE
+from extract_invoice import ROOT, write_json
+
+sys.path.insert(0, str(ROOT / 'src'))
+from poc_contract import STATUS
+
+
+def current_register_schema():
+    columns = []
+    for name in ('RecordId', 'VendorName', 'InvoiceId', 'OriginalRecordId', 'CurrencyCode',
+                 'SourceFileId', 'SourceSHA256', 'OriginalFileName', 'TransportMessageId',
+                 'TransportAttachmentId', 'GrossCanonical'):
+        column = {'name': name, 'required': name == 'RecordId', 'text': {'maxLength': 255}}
+        if name in ('RecordId', 'TransportMessageId', 'TransportAttachmentId'):
+            column['indexed'] = True
+        if name == 'RecordId':
+            column['enforceUniqueValues'] = True
+        columns.append(column)
+    for name in ('InvoiceDate', 'DueDate', 'ReceivedAt', 'StatusChangedAt'):
+        columns.append({'name': name, 'required': name in ('ReceivedAt', 'StatusChangedAt'),
+                        'dateTime': {'format': 'dateOnly' if name in ('InvoiceDate', 'DueDate') else 'dateTime'}})
+    columns.append({'name': 'InvoiceTotal', 'required': False, 'number': {'decimalPlaces': 'automatic'}})
+    for name in ('SourcePath', 'DocumentUrl', 'ErrorReason', 'StatusHistory', 'RawJson', 'RefinedJson'):
+        columns.append({'name': name, 'required': False,
+                        'text': {'allowMultipleLines': True, 'textType': 'plain'}})
+    columns += [
+        {'name': 'ProcessingStatus', 'required': True, 'choice': {'allowTextEntry': False,
+         'choices': ['Vorgang gestartet', 'Ungültige Datei', 'Datenextraktion erfolgreich',
+                     'Datenextraktion fehlgeschlagen', 'Pflichtfelder geprüft', 'Pflichtfelder fehlen',
+                     'Duplikat geprüft', 'Duplikat erkannt', 'Ablage erfolgreich',
+                     'Ablage fehlgeschlagen', 'Dokupfad fehlt', 'Abgeschlossen']}},
+        {'name': 'SourceState', 'required': True, 'choice': {'allowTextEntry': False,
+         'choices': ['Pending', 'Stored']}}]
+    return {'displayName': 'INV-POC-Invoice-Register', 'list': {'template': 'genericList'},
+            'description': 'Synthetic POC cases; transport reservations are not email-status records.',
+            'columns': columns}
+
+
+def condition(expression, yes, no=None, after=None, statuses=None):
+    return {'type': 'If', 'expression': expression, 'actions': yes,
+            'else': {'actions': no or {}},
+            'runAfter': {after: statuses or ['Succeeded']} if after else {}}
+
+
+def error(reason, stage='storage', after=None):
+    return action('AppendToArrayVariable', {'name': 'Errors', 'value': {
+        'stage': stage, 'reason': reason, 'status': STATUS.get(stage, 'Ungültiges Dateiformat')}}, after)
+
+
+def set_var(name, value, after=None):
+    return action('SetVariable', {'name': name, 'value': value}, after)
+
+
+def sp(operation, parameters, after=None):
+    return connector('shared_sharepointonline', operation, parameters, after)
+
+
+def register(operation, parameters, after=None):
+    return sp(operation, {'dataset': "@parameters('RegisterSiteUrl')",
+                          'table': "@parameters('RegisterId')", **parameters}, after)
+
+
+def native_security(actions):
+    """The tenant rejects secure outputs on Compose/variable built-ins.
+
+    Protect connector payloads; internal summaries contain only counters/reasons.
+    Keep the historical generator unchanged instead of claiming it was validated.
+    """
+    for item in actions.values():
+        if item['type'] not in ('OpenApiConnection', 'Http'):
+            runtime = item.get('runtimeConfiguration', {})
+            runtime.pop('secureData', None)
+            if not runtime:
+                item.pop('runtimeConfiguration', None)
+        native_security(item.get('actions', {}))
+        native_security(item.get('else', {}).get('actions', {}))
+
+
+def create_intake_flow():
+    parameters = {'$connections': {'type': 'Object', 'defaultValue': {}},
+                  '$authentication': {'type': 'SecureObject', 'defaultValue': {}},
+                  'EnableIntake': {'type': 'Bool', 'defaultValue': False},
+                  'DiagnosticOnly': {'type': 'Bool', 'defaultValue': True},
+                  'StorageReadWriteVerified': {'type': 'Bool', 'defaultValue': False},
+                  'CaseLedgerVerified': {'type': 'Bool', 'defaultValue': False},
+                  'EnableFaultSimulation': {'type': 'Bool', 'defaultValue': False},
+                  'FaultTestSubject': {'type': 'String', 'defaultValue': '[POC-RECHNUNG] TC-15'},
+                  'FaultAttachmentName': {'type': 'String', 'defaultValue': '<test-only-attachment>'}}
+    for name in ('SourceSiteUrl', 'SourceFolderPath', 'RegisterSiteUrl', 'RegisterId',
+                 'ArchiveFolderId', 'TestSender'):
+        parameters[name] = {'type': 'String', 'defaultValue': '<configure-privately>'}
+
+    # One serialized writer. The same connector message/attachment IDs reuse a
+    # stable reserved case; changed IDs/redelivery semantics require live tests.
+    quote = "decodeUriComponent('%27')"
+    def escaped(value):
+        return f'replace({value},{quote},concat({quote},{quote}))'
+    msg = "if(empty(triggerBody()?['internetMessageId']),triggerBody()?['id'],triggerBody()?['internetMessageId'])"
+    att = "items('Each_attachment')?['id']"
+    lookup = f"@concat('TransportMessageId eq ',{quote},{escaped(msg)},{quote},' and TransportAttachmentId eq ',{quote},{escaped(att)},{quote})"
+    choose = condition("@equals(length(body('Find_case')?['value']),0)", {
+        'New_case_id': action('Compose', '@guid()'),
+        'Reserve_case': register('PostItem', {
+            'item/Title': "@outputs('New_case_id')", 'item/RecordId': "@outputs('New_case_id')",
+            'item/TransportMessageId': '@'+msg, 'item/TransportAttachmentId': '@'+att,
+            'item/OriginalFileName': "@items('Each_attachment')?['name']",
+            'item/ReceivedAt': "@triggerBody()?['receivedDateTime']",
+            'item/StatusChangedAt': '@utcNow()', 'item/ProcessingStatus/Value': 'Vorgang gestartet',
+            'item/SourceState/Value': 'Pending'}, 'New_case_id'),
+        'New_row': set_var('CurrentRow', "@body('Reserve_case')?['ID']", 'Reserve_case'),
+        'New_id': set_var('CurrentCase', "@outputs('New_case_id')", 'New_row')}, {
+        'Existing_row': set_var('CurrentRow', "@first(body('Find_case')?['value'])?['ID']"),
+        'Existing_id': set_var('CurrentCase', "@first(body('Find_case')?['value'])?['RecordId']", 'Existing_row')})
+    # Integer List IDs, not user-editable record text, form the source filename.
+    # The dedicated source directory must be bound to this one case register.
+    path = "@concat(parameters('SourceFolderPath'),'/INV-SOURCE-',string(variables('CurrentRow')),'.pdf')"
+    # Probe only creates after a real 404; 401/403/timeouts never become creates.
+    probe_result = condition("@equals(outputs('Probe_file')?['statusCode'],200)", {
+        'Existing_file': action('Compose', 'Read existing bytes; never blindly overwrite.')}, {
+        'Only_create_after_404': condition("@equals(outputs('Probe_file')?['statusCode'],404)", {
+            'Create_source': sp('CreateFile', {'dataset': "@parameters('SourceSiteUrl')",
+                'folderPath': "@parameters('SourceFolderPath')",
+                'name': "@concat('INV-SOURCE-',string(variables('CurrentRow')),'.pdf')",
+                'body': "@base64ToBinary(body('Get_attachment')?['contentBytes'])"})}, {
+            'Probe_blocked': error('source_probe_failed')})}, 'Probe_file', ['Succeeded', 'Failed', 'TimedOut'])
+    save_steps = {
+        'Choose_case': choose,
+        'Probe_file': sp('GetFileMetadataByPath', {'dataset': "@parameters('SourceSiteUrl')", 'path': path}, 'Choose_case'),
+        'Resolve_probe': probe_result,
+        'Read_back': sp('GetFileContentByPath', {'dataset': "@parameters('SourceSiteUrl')", 'path': path}, 'Resolve_probe'),
+        'Verify_bytes': condition("@and(not(empty(body('Get_attachment')?['contentBytes'])),equals(body('Read_back')?['$content'],body('Get_attachment')?['contentBytes']))", {
+            'File_metadata': sp('GetFileMetadataByPath', {'dataset': "@parameters('SourceSiteUrl')", 'path': path}),
+            'Receipt_identity': condition("@and(greater(variables('CurrentRow'),0),not(empty(body('File_metadata')?['Id'])))", {
+                'Save_source_receipt': register('PatchItem', {'id': "@variables('CurrentRow')",
+                    'item/SourceFileId': "@body('File_metadata')?['Id']", 'item/SourcePath': path,
+                    'item/SourceState/Value': 'Stored'}),
+                'Count_saved': action('IncrementVariable', {'name': 'Saved', 'value': 1}, 'Save_source_receipt')}, {
+                'Missing_file_identity': error('source_metadata_missing')}, 'File_metadata')}, {
+            'Readback_mismatch': error('source_readback_mismatch')}, 'Read_back')}
+    process = {
+        'Get_attachment': connector('shared_office365', 'GetAttachment_V2', {
+            'messageId': "@triggerBody()?['id']", 'attachmentId': '@'+att}),
+        'Attachment_size': condition("@and(greater(int(coalesce(body('Get_attachment')?['size'],0)),0),lessOrEquals(int(coalesce(body('Get_attachment')?['size'],0)),20000000),not(empty(body('Get_attachment')?['contentBytes'])))", {
+            'Find_case': register('GetItems', {'$filter': lookup, '$top': 2}),
+            'Unique_case': condition("@lessOrEquals(length(body('Find_case')?['value']),1)", save_steps,
+                                     {'Ambiguous_case': error('transport_identity_ambiguous')}, 'Find_case')}, {
+            'Invalid_size': error('attachment_bytes_missing_or_oversized')}, 'Get_attachment')}
+    # Fault injection is a synthetic local branch, NOT actual connector fault proof.
+    real_or_fault = condition("@and(parameters('EnableFaultSimulation'),equals(triggerBody()?['subject'],parameters('FaultTestSubject')),equals(items('Each_attachment')?['name'],parameters('FaultAttachmentName')))", {
+        'Simulated_failure': error('simulated_storage_failure')}, {
+        'Try_save': {'type': 'Scope', 'actions': process, 'runAfter': {}},
+        'Catch_save': error('storage_operation_failed', after='Try_save')})
+    real_or_fault['else']['actions']['Catch_save']['runAfter']['Try_save'] = ['Failed', 'TimedOut']
+    valid_pdf = condition("@and(endsWith(toLower(coalesce(items('Each_attachment')?['name'],'')),'.pdf'),equals(coalesce(items('Each_attachment')?['isInline'],false),false),not(empty(items('Each_attachment')?['id'])),lessOrEquals(length(items('Each_attachment')?['id']),255))", {
+        'Fault_or_save': real_or_fault}, {'Disallowed': error('disallowed_attachment', 'format')}, 'Reset_case')
+    loop = {'type': 'Foreach', 'foreach': "@coalesce(triggerBody()?['attachments'],json('[]'))",
+            'runtimeConfiguration': {'concurrency': {'repetitions': 1}}, 'runAfter': {},
+            'actions': {'Reset_row': set_var('CurrentRow', 0),
+                        'Reset_case': set_var('CurrentCase', '', 'Reset_row'), 'PDF_or_error': valid_pdf}}
+    full = {
+        'Each_attachment': loop,
+        'Archive_gate': condition("@and(greater(variables('Saved'),0),equals(length(variables('Errors')),0),equals(variables('Saved'),length(coalesce(triggerBody()?['attachments'],json('[]')))))", {
+            'Move_email': connector('shared_office365', 'MoveV2', {
+                'messageId': "@triggerBody()?['id']", 'folderPath': "@parameters('ArchiveFolderId')"}),
+            'Archive_failure': error('archive_operation_failed', 'archive', 'Move_email')}, {
+            'Keep_message': action('Compose', {'status': 'E-Mail nicht archivieren',
+                'saved': "@variables('Saved')", 'failures': "@variables('Errors')",
+                'empty_status': "@if(empty(triggerBody()?['attachments']),'Kein Anhang vorhanden','')"})},
+            'Each_attachment', ['Succeeded', 'Failed', 'TimedOut'])}
+    full['Archive_gate']['actions']['Archive_failure']['runAfter']['Move_email'] = ['Failed', 'TimedOut']
+    gate = condition("@and(parameters('StorageReadWriteVerified'),parameters('CaseLedgerVerified'),not(empty("+msg+")),lessOrEquals(length(coalesce("+msg+",'')),255))", full, {
+        'Configuration_blocked': action('Compose', 'No writes: target/ledger or transport identity not verified.')})
+    mode = condition("@parameters('DiagnosticOnly')", {
+        'Read_shared_folder': sp('GetFolderMetadataByPath', {'dataset': "@parameters('SourceSiteUrl')",
+                                                           'path': "@parameters('SourceFolderPath')"})}, {'Verified_intake': gate})
+    definition = {'$schema': 'https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#',
+        'contentVersion': '1.0.0.0', 'parameters': parameters,
+        'triggers': {'Synthetic_inbox': {'type': 'OpenApiConnectionNotification',
+            'splitOn': "@triggerOutputs()?['body/value']",
+            'runtimeConfiguration': {'concurrency': {'runs': 1}, **deepcopy(SECURE)},
+            'inputs': {'host': {'apiId': '/providers/Microsoft.PowerApps/apis/shared_office365',
+                'connectionName': 'shared_office365', 'operationId': 'OnNewEmailV3'},
+                'parameters': {'folderPath': 'Inbox', 'from': "@parameters('TestSender')",
+                    'includeAttachments': False, 'fetchOnlyWithAttachment': False,
+                    'subjectFilter': '[POC-RECHNUNG] TC-'}}}},
+        'actions': {'Initialize': action('InitializeVariable', {'variables': [
+            {'name': 'Saved', 'type': 'integer', 'value': 0},
+            {'name': 'Errors', 'type': 'array', 'value': []},
+            {'name': 'CurrentRow', 'type': 'integer', 'value': 0},
+            {'name': 'CurrentCase', 'type': 'string', 'value': ''}]}),
+            'Enabled': condition("@and(parameters('EnableIntake'),startsWith(coalesce(triggerBody()?['subject'],''),'[POC-RECHNUNG] TC-'),equals(triggerBody()?['from'],parameters('TestSender')))", {'Diagnostic_or_intake': mode},
+                                 {'Disabled': action('Compose', 'No processing enabled.')}, 'Initialize')}, 'outputs': {}}
+    native_security(definition['actions'])
+    return {'properties': {'displayName': 'INV-POC-01-Email-Intake', 'state': 'Stopped',
+        'definition': definition, 'connectionReferences': {name: {
+            'id': '/providers/Microsoft.PowerApps/apis/'+name, 'connectionName': '<existing-connection>',
+            'source': 'Embedded'} for name in ('shared_office365', 'shared_sharepointonline')}}}
+
+
+def main():
+    folder = ROOT / 'private' / 'pipeline-build' / ('intake-'+str(uuid.uuid4()))
+    folder.mkdir(parents=True)
+    write_json(folder/'workflow1.private.json', create_intake_flow())
+    write_json(folder/'register-schema.private.json', current_register_schema())
+    write_json(folder/'build-report.private.json', {'status': 'generated_not_deployed',
+        'created_at': datetime.now(timezone.utc).isoformat(), 'cloud_calls': 0, 'inference_calls': 0,
+        'flow_stopped': True, 'diagnostic_only': True, 'tenant_validated': False, 'import_package': False,
+        'gates': ['shared-target connector read/write and trigger', 'case ledger schema/permissions',
+                  'native binary readback representation', 'transport redelivery identity',
+                  'supported deployment and tester co-owner verification']})
+    print('Stopped Workflow 1 candidate:', folder.relative_to(ROOT).as_posix())
+
+
+def create_diagnostic_flow():
+    """Deployable first slice of the same flow: read-only, with no latent writes.
+
+    Full intake branches remain local until storage/ledger approval. This avoids
+    requiring a nonexistent register to validate the initial Inbox trigger.
+    """
+    flow = create_intake_flow()
+    definition = flow['properties']['definition']
+    names = ('EnableIntake', 'SourceSiteUrl', 'SourceFolderPath', 'TestSender',
+             '$authentication', '$connections')
+    definition['parameters'] = {k: v for k, v in definition['parameters'].items() if k in names}
+    definition['actions'] = {'Enabled': condition(
+        "@and(parameters('EnableIntake'),startsWith(coalesce(triggerBody()?['subject'],''),'[POC-RECHNUNG] TC-'),equals(triggerBody()?['from'],parameters('TestSender')))", {
+        'Read_shared_folder': sp('GetFolderMetadataByPath', {
+            'dataset': "@parameters('SourceSiteUrl')", 'path': "@parameters('SourceFolderPath')"}),
+        'Diagnostic_receipt': action('Compose', {'stage': 'shared_folder_read', 'outcome': 'passed',
+            'invoice_writes': 0, 'archive_enabled': False, 'inference_calls': 0}, 'Read_shared_folder')}, {
+        'Disabled_or_unmatched': action('Compose', 'No processing enabled for this message.')})}
+    native_security(definition['actions'])
+    return flow
+
+
+if __name__ == '__main__':
+    main()

@@ -16,8 +16,10 @@ Power Automate is the primary workflow environment. Python will support automate
 
 ## Status
 
-Repository preparation and public documentation are available. DI extraction and hosted refinement have saved component evidence. Isolated native OneDrive/List reads and writes passed; CLI discovery works. The connected invoice workflow remains unimplemented/unproven. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
+Repository preparation and public documentation are available. DI extraction and hosted refinement have saved component evidence. Isolated native OneDrive/List reads and writes passed; CLI discovery works. Workflow 1 now has an active read-only diagnostic slice with two co-owner grants verified. Actual tester visibility and an email-trigger run remain pending; full invoice processing is not deployed/proven. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the versioned public milestone report and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
 
+
+Current implementation (2026-12-08): `src/mail_intake.py` and `src/poc_contract.py` implement the tested intake/business contracts; `scripts/build_intake_flow.py` generates the stopped full-intake candidate and gross-only schema. `scripts/deploy_intake_diagnostic.py` prepares locally by default and manages only explicitly approved diagnostic changes through documented Dataverse APIs. See the [implementation guide](docs/CLOUD_PIPELINE.md). The deployed diagnostic cannot store invoices, archive messages or call DI/GPT. Gross-only final targets and completed-original DUP-01 supersede the historical experimental policy for new acceptance work.
 ## Development setup
 
 1. Use an existing Git installation and an editor such as VS Code. PowerShell and Python 3 are the intended local tools; Azure CLI is needed only for later authorized cloud work. No runtime dependencies are defined yet.
@@ -32,7 +34,7 @@ EXP-01 now provides a standard-library Python extraction runner and offline test
 
 [EXP-03](docs/EXP-03.md) completed a bounded four-file evaluation: DI baseline 23/28 observation matches, source-grounded refinement 28/28 (27 populated values plus one correct absence). Reports keep observation scores separate from provisional review dispositions. The fixtures include a duplicate pair and share layout characteristics; these results do not establish general accuracy or production readiness.
 
-The historical experimental [validation policy v0.1](docs/VALIDATION_POLICY.md) requires all seven fields, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier/invoice number. The local replay placed all five saved fixtures in a private review queue without new cloud calls or automatic approvals. Correct extraction and workflow acceptance remain separate outcomes. The newer minimum business-field contract and duplicate/status semantics still require a separately versioned implementation; see the current architecture and cloud plan.
+The historical experimental [validation policy v0.1](docs/VALIDATION_POLICY.md) requires all seven fields, tester review of DI/LLM disagreements, and suspected-duplicate flags for matching supplier/invoice number. The local replay placed all five saved fixtures in a private review queue without new cloud calls or automatic approvals. Correct extraction and workflow acceptance remain separate outcomes. Current POC policy 1.0 implements the newer minimum fields and duplicate semantics locally; native integration remains pending.
 
 ## Portable tester review
 
@@ -46,7 +48,7 @@ Developer verification includes 1,000-document import and simulated-DOM tests ex
 
 For immediate review using existing references and extractions, see the [tester quick guide](docs/TESTER_GUIDE.md). The private ready-review package includes embedded PDFs and opens directly in comparison mode; workbook imports are labelled separately from new human annotations. A separate app-only ZIP contains no invoice data. For a new chat, start with the [session handoff](docs/SESSION_HANDOFF.md).
 
-The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps the two workflows to FR-01 through FR-10 and actual proof receipts. The owner selected existing work/school OneDrive plus a personal Microsoft List; team access/handoff and the storage deviation from the reference shared-site design still need acceptance. Existing component runs are verified; the connected chain is not. The old stopped-flow generator/schema remain historical drafts, not a validated deployment. Source reconciliation is documented in the [cloud plan](docs/CLOUD_PIPELINE.md); schema/status, duplicate normalization, archive behavior, runtime parity, licensing/DLP, deployment rights and actual review/writeback remain gates. Respect the existing unconsumed bounded connected-test budget; no additional calls are authorized by this documentation.
+The [pipeline evidence plan](docs/PIPELINE_PROOF_PLAN.md) maps the two workflows to FR-01 through FR-10 and actual proof receipts. The owner selected an existing shared work/school OneDrive operational folder plus a personal Microsoft List; team access/handoff and the storage deviation from the reference shared-site design still need acceptance. Existing component runs are verified; the connected chain is not. The old stopped-flow generator/schema remain historical drafts, not a validated deployment. Source reconciliation is documented in the [cloud plan](docs/CLOUD_PIPELINE.md); schema/status, duplicate normalization, archive behavior, runtime parity, licensing/DLP, deployment rights and actual review/writeback remain gates. Respect the existing unconsumed bounded connected-test budget; no additional calls are authorized by this documentation.
 
 ## Layout
 

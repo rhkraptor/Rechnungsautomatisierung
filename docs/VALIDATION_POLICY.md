@@ -1,3 +1,16 @@
+# Current POC business policy 1.0
+
+Updated: 2026-12-08. Implemented in `src/poc_contract.py`, separate from unchanged historical v0.1. Required PDF values: supplier, invoice number, invoice date, gross total including VAT. Due date is optional. Net and tax are not separate target extraction or acceptance fields. Ingestion retains missing fields as null; source grounding must be verified before field checks can pass. Passing is not automatic payment/business approval.
+
+DUP-01 compares supplier plus invoice number only against other records with status exactly `Abgeschlossen`. NFC/casefold, whitespace, Unicode dash punctuation and explicit period variants are normalized; leading zeros, accents, slash and mathematical minus remain distinct. A match stops the new case with `Duplikat erkannt`, manual review and original record ID, leaving the completed original unchanged. Multiple matches use lexicographic original ID deterministically. In-progress concurrency and a complete persistent query still need native integration proof.
+
+Final filenames use DD.MM.YYYY display dates and invoice year/month folders, with safe character handling and explicit collision resolution. Missing business keys require review. Fault simulation uses existing stage-specific errors and is disabled by default; no general technical-error business status is added. Exact TC-15 source-row mapping is not verified.
+
+The new gross-only refinement builder and grounding adapter reuse existing service request/validation components without calling services. They do not rewrite seven-field experiments. New native full processing is not deployed; the active cloud slice is diagnostic-only.
+
+## Historical v0.1 experiment and replay specification
+
+
 # Local validation and tester review - policy v0.1
 
 This document describes implemented historical experiment behavior, not the final business acceptance contract. New minimum-field and duplicate/status requirements are proposed in ARCHITECTURE.md and CLOUD_PIPELINE.md; decisions and implementation remain pending. The 2026-12-04 audit changes no legacy code, fixtures or scores.

@@ -1,0 +1,20 @@
+{
+  "dataverse_url": "https://<existing-organization>.crm4.dynamics.com",
+  "environment_name": "<verified-environment-name>",
+  "expected_organization_id": "<verified-organization-id>",
+  "expected_caller_id": "<verified-operator-systemuser-id>",
+  "source_site_url": "https://<tenant>.sharepoint.com/<existing-authorized-site-path>",
+  "source_folder_path": "/<existing-operational-shared-folder>",
+  "test_sender": "<authorized-synthetic-test-sender>",
+  "connections": {
+    "shared_office365": "<existing-outlook-connection-id>",
+    "shared_sharepointonline": "<existing-sharepoint-connection-id>"
+  },
+  "testers": [
+    {
+      "upn": "<verified-university-sign-in>",
+      "systemuserid": "<verified-dataverse-systemuser-id>",
+      "directory_id": "<matching-directory-object-id>"
+    }
+  ]
+}

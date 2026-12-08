@@ -51,6 +51,40 @@ def build_payload(content, deployment):
     }
 
 
+def build_poc_payload(content, deployment):
+    """Current gross-only target; the historical experiment builder is unchanged.
+
+    This only constructs a request. It does not consume any call authorization.
+    DueDate remains a nullable JSON field, not a required business value.
+    """
+    payload = build_payload(content, deployment)
+    schema = payload['response_format']['json_schema']
+    schema['name'] = 'invoice_gross_evidence'
+    for field in ('SubTotal', 'TotalTax'):
+        del schema['schema']['properties'][field]
+        schema['schema']['required'].remove(field)
+    payload['messages'][0]['content'] += (
+        ' For this POC extract InvoiceTotal as the gross total including VAT. '
+        'Do not extract net or tax as separate target fields. DueDate is optional; '
+        'use null when absent. Never derive paid status from the document.')
+    return payload
+
+
+def validate_poc_fields(fields, source):
+    """Reuse proven source checks without changing the historical schema contract."""
+    target = set(FIELDS) - {'SubTotal', 'TotalTax'}
+    if not isinstance(fields, dict) or set(fields) != target:
+        raise Blocked('refinement_schema_invalid')
+    padded = dict(fields)
+    for field in ('SubTotal', 'TotalTax'):
+        padded[field] = {'value': None, 'evidence': None, 'currency': None}
+    result = validate_fields(padded, source)
+    typed = result['analyzeResult']['documents'][0]['fields']
+    for field in ('SubTotal', 'TotalTax'):
+        typed.pop(field, None)
+    return result
+
+
 def validate_endpoint(endpoint):
     parts = urlsplit(endpoint)
     if (parts.scheme != "https" or parts.username or parts.password

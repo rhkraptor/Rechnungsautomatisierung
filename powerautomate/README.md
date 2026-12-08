@@ -1,7 +1,9 @@
 # Power Automate integration
 
-The selected POC architecture is existing Outlook ? owner university OneDrive ? existing DI ? existing GPT-5 mini ? validation/review ? personal Microsoft List. The previous exploratory HTTP-trigger/email-send flow is preserved.
+Workflow 1's first diagnostic slice is deployed and active: controlled Inbox trigger, shared-folder metadata read, no storage writes/archive/inference. Two co-owner grants were read back; actual tester visibility and a fresh trigger run are still pending.
 
-`scripts/build_cloud_flow.py` generates a stopped WDL draft with explicit connection references, source-only refinement, a five-reservation lifetime test guard, no automatic inference retries and private evidence storage. `scripts/bind_cloud_flow.py` validates private existing targets without reading service keys. Neither tool deploys or activates the flow, and the definition is not an import ZIP.
+`scripts/build_intake_flow.py` generates the stopped full-intake candidate and new gross-only case schema locally. `create_diagnostic_flow()` extracts a read-only first slice with no latent mutation branches. The full candidate uses a proposed SharePoint connector binding to the existing shared OneDrive site's library because cross-drive OneDrive connector use is unsupported. Target read/write and the independent document trigger need proof.
 
-Read [implementation and remaining gates](../docs/CLOUD_PIPELINE.md). Tenant import/action validation, connector authentication, DLP/licensing, exact native validation parity and verified review writeback remain pending. No connected live run is claimed. Never commit bound definitions, native exports, run history or connection metadata.
+`scripts/deploy_intake_diagnostic.py` uses documented Dataverse APIs for solution-aware flows and connection references. Default preparation is offline; explicit approved stages create, share, update a stopped diagnostic or activate only the read-only slice. Private bindings and evidence must stay under the workspace's ignored private folder. No production deployment or role elevation is implied.
+
+The old `build_cloud_flow.py`/`bind_cloud_flow.py` artifacts remain historical single-flow drafts with consumed-experiment safeguards; do not activate them as the new business contract. Read [implementation and gates](../docs/CLOUD_PIPELINE.md). No correlated invoice chain is yet proven.

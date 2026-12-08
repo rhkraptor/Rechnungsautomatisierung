@@ -24,11 +24,14 @@
 !/config/.env.example
 !/config/pipeline-targets.example.json
 !/config/cloud-flow.example.json
+!/config/intake-diagnostic.example.json
 !/scripts/
 /scripts/*
 !/scripts/README.md
 !/scripts/extract_invoice.py
 !/scripts/refine_invoice.py
+!/scripts/build_intake_flow.py
+!/scripts/deploy_intake_diagnostic.py
 !/scripts/evaluate_invoice_batch.py
 !/scripts/validate_saved_results.py
 !/scripts/build_review_kit.py
@@ -45,6 +48,8 @@
 /src/*
 !/src/README.md
 !/src/invoice_validation.py
+!/src/poc_contract.py
+!/src/mail_intake.py
 !/tests/
 /tests/*
 !/tests/README.md
@@ -57,6 +62,7 @@
 !/tests/test_review_app.cjs
 !/tests/test_annotation_core.cjs
 !/tests/test_cloud_pipeline.py
+!/tests/test_poc_workflow.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html

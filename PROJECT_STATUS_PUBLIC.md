@@ -1,12 +1,27 @@
 # Public project status
 
-Report version: 1.5.0
+Report version: 1.6.0
 
-Updated: 2026-12-04
+Updated: 2026-12-08
 
 This report contains public milestones only. It does not reproduce internal assessments, discussions, identities, resource details, or evidence artifacts.
 
-## Source reconciliation checkpoint
+## Implementation checkpoint — 2026-12-08
+
+Workflow 1's read-only first slice is deployed and activated through documented Dataverse APIs. Two full co-owner grants were applied and read back, with enabled accounts and environment roles verified privately. PAC lists the new flow. Actual tester visibility and a fresh email-trigger run remain unverified. The deployed slice reads shared-folder metadata only; it has no invoice-write, archive or inference branches.
+
+Actual code now implements a disabled-by-default full-intake candidate and local reference adapter: independent PDF saves, readback receipts, identical-transport replay handling, mixed/invalid/partial-failure retention, conditional email archival and isolated synthetic fault injection. Current business code uses gross-only acceptance, completed-original DUP-01, original-ID linkage and safe DD.MM.YYYY/year-month filing. Historical seven-field experiments remain unchanged. A new source-only gross refinement builder reuses the existing grounding checks without a live call.
+
+All 83 Python tests passed, including 18 new tests; five original synthetic PDF byte streams passed an offline adapter replay. A locally simulated failure stopped correctly while an independent valid case continued. This proves neither a native connector failure nor actual email archival. A real tenant validation rejection of secure outputs on Compose was corrected in the new builder before diagnostic activation.
+
+Full processing remains blocked by operational target/native-trigger verification, final case schema and receipt handling, actual tester confirmation, Workflow 2 integration and real run evidence. The OneDrive connector cannot use another account's drive/shortcut; the existing SharePoint connector on the same existing personal site is the proposed diagnostic route. Direct Graph enumeration returned no drives and direct SharePoint REST returned HTTP 401; no folder absence or lack of connector access is inferred.
+
+The current linked test workbook has no TC-15. The dated checkpoint's fault-isolation proposal uses existing stage-specific error states and no new general technical-error business status; exact acceptance mapping remains pending. Larger acceptance and production readiness remain separate from this POC.
+
+No DI/GPT attempts were consumed. No Azure resource, site, mailbox, storage folder or invoice register was created, and no email was sent or archived by this work. Approved cloud changes were limited to one diagnostic flow, its two connection references, two co-owner grants and read-only activation. The existing diagnostic/send flows were preserved.
+
+
+## Historical source reconciliation checkpoint
 
 The requirements workbook was accessed and a fresh download matched the saved original hash; three process diagrams were visually inspected. Current architecture, cloud implementation order and proof trace are reconciled in the existing documents. The trace includes technical-failure isolation (FR-10) as well as the two workflows. A source access limitation reported by another session does not apply to this inspection.
 
@@ -14,13 +29,13 @@ Remaining decisions include team acceptance/access for owner OneDrive plus perso
 
 Historical seven-field validation and experiment scores remain unchanged. The generator and schema still implement an older stopped single-flow draft. This documentation audit creates no cloud configuration, live inference, deployment or new completed task. Economic baseline inputs remain assumptions until provenance and measurements are established.
 
-## Current POC checkpoint
+## Historical POC checkpoint before 8 December
 
 The complete POC remains unfinished. Separate extraction/refinement experiments and native storage read/write diagnostics passed. Automatic email intake, in-flow DI/GPT processing, final register configuration, validation/review routing and final filing still require connected implementation and evidence. Tester acceptance remains pending.
 
 Azure CLI management authentication and read access to the existing extraction resource passed. PAC 2.16.1 environment/connection discovery and workspace-local Power Automate PowerShell flow discovery passed after interactive sign-in. These checks do not prove deployment rights, premium entitlement or direct Graph drive access. Earlier authentication failures below are historical and specific to their access routes.
 
-Storage uses an existing work/school OneDrive folder and a personal Microsoft List. Two decoupled flows are planned: email attachment intake, followed by per-document processing. Gross invoice total includes tax; net and tax remain separate. Newer minimum business-field requirements still need implementation; the historical all-seven-fields experiment policy below is preserved as an experiment, not final production acceptance criteria.
+The earlier storage proposal used an owner work/school OneDrive folder and a personal Microsoft List. The operational shared folder is a separate target. Two decoupled flows were planned: email attachment intake, followed by per-document processing. The current gross-only business contract supersedes the earlier net/tax target proposal; historical seven-field experiments remain preserved.
 
 Next: configure the register and folders, implement both flows, then demonstrate the five synthetic scenarios with correlated evidence. No connected inference calls were made during these access checks. The existing bounded test authorization remains separate from production operation.
 

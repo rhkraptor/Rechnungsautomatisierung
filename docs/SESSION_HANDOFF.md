@@ -1,3 +1,22 @@
+# Current continuation checkpoint — 2026-12-08
+
+Read the latest GitHub Issue #1 comments, current code and this checkpoint before acting. Gross-only and DUP-01 decisions are implemented locally, not merely proposed. Historical seven-field research remains unchanged. See ARCHITECTURE.md, CLOUD_PIPELINE.md and PIPELINE_PROOF_PLAN.md.
+
+Workflow 1's first diagnostic slice is deployed and activated through documented Dataverse APIs. Two co-owner grants were applied and read back; actual tester-side visibility and an email-trigger run remain unverified. The deployed flow has no file-write, archive, register-create or inference actions. A fresh controlled diagnostic email is pending; do not announce ordered invoice tests ready yet.
+
+The local full-intake candidate, gross-only register schema, completed-original duplicate contract, safe filing names, source-grounded refinement adapter and stage-specific test-only failure isolation are implemented. 83 Python tests passed; the five original PDF byte streams were replayed with local storage and a simulated archive callback. These are not native run evidence.
+
+The shared operational target belongs to another account. Cross-drive OneDrive connector use is unsupported; the existing SharePoint connector on that same existing personal site's library is the diagnostic alternative, not a silently substituted location. Direct Graph drive inventory was empty and direct SharePoint REST returned 401. Native target read/write and the independent document trigger remain gates.
+
+The user approved only diagnostic deployment, both co-owner grants and read-only activation. No full storage writes, mail archival, new register/folders or inference activation follow from that approval. No DI/GPT calls were consumed. Maintain the existing five-plus-five/1,024/no-retry bound. Workflow 2 must reuse one reserved case per source and wait for its stored receipt before analysis.
+
+Current linked workbook versions lack TC-15 and the earlier FR-10 row; the dated checkpoint still requires fault isolation without a new general technical-error status. Keep this provenance discrepancy explicit. Stage-specific stop behavior is tested offline; actual connector fault handling and exact TC-15 acceptance remain unproven.
+
+Private environment/flow URL, verified identities, grants, sources, build artifacts and evidence are in the internal project status/handoff. Never publish them. GitHub Issue #1 is the public-safe coordination channel; other chats must explicitly read updates.
+
+## Earlier checkpoint history (superseded where noted)
+
+
 # Context for a new project chat
 
 Current source reconciliation (2026-12-04): read ARCHITECTURE.md, the current section of CLOUD_PIPELINE.md and PIPELINE_PROOF_PLAN.md before changing code/cloud state. The linked requirements workbook was freshly downloaded and hash-matched to the private original; all three process diagrams were visually inspected. The independent audit's source-access limitation is resolved here. Sources conflict on overview-versus-detail mail archive timing and on success labels in failure-table rows. FR-10 technical-failure isolation exists in the workbook in addition to narrative FR-01 through FR-09. Storage/team access, exact duplicate equivalence, state/error vocabulary and attachment/filing/review edge cases still need decisions. Proposed minimum fields differ from preserved historical v0.1. No cloud changes or inference occurred in this audit. Detailed source quotes, locations and decision owners remain in the existing private reconciliation. Resume by resolving these gates, not by activating the legacy stopped generator.

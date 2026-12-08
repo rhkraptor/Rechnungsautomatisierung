@@ -1,3 +1,10 @@
+# Current intake implementation
+
+`build_intake_flow.py` constructs the stopped full Workflow 1 candidate, current gross-only register schema and diagnostic-only first slice. `deploy_intake_diagnostic.py` prepares bindings offline by default; approved create/share/update-stopped/activate-diagnostic stages use documented Dataverse APIs and existing connections. A private config is mandatory, caller/organization and tester identity are checked, retries are disabled and per-attempt evidence is retained. The active diagnostic has no file-write, archive or inference actions. Do not treat the full candidate as tenant-validated.
+
+`refine_invoice.build_poc_payload` and `validate_poc_fields` provide the new source-only gross-target contract without changing the historical EXP-02 command or seven-field metrics. Neither helper performs a call. See docs/CLOUD_PIPELINE.md for current approvals and missing native evidence.
+
+## Historical and reusable experiment helpers
 # Experiment helpers
 
 `extract_invoice.py` implements EXP-01 with the Python standard library and existing Azure CLI. See `docs/EXP-01.md`. It reads only an existing resource and submits a synthetic document for analysis. It does not create or reconfigure cloud resources. Authentication and detailed evidence remain private.
