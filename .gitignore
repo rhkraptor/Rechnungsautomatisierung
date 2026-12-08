@@ -49,6 +49,7 @@
 !/src/README.md
 !/src/invoice_validation.py
 !/src/poc_contract.py
+!/src/inference_budget.py
 !/src/mail_intake.py
 !/tests/
 /tests/*
@@ -63,6 +64,7 @@
 !/tests/test_annotation_core.cjs
 !/tests/test_cloud_pipeline.py
 !/tests/test_poc_workflow.py
+!/tests/test_inference_budget.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html

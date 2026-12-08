@@ -1,6 +1,8 @@
 # Public project status
 
-Report version: 1.6.1
+Report version: 1.6.2
+
+Latest local increment: an explicit SQLite attempt ledger now joins verified source readiness to atomic reservation. Eight new offline tests cover separate five-attempt service caps, duplicate/concurrent reservations, persistent consumption, token limits, initialization and unavailable ledgers. The complete Python suite passes 95 tests. No historical or live budget was initialized, reset or consumed. This local adapter does not coordinate Power Automate or multiple devices; a canonical shared runtime reservation and native integration remain required before inference activation. No cloud changes or inference calls occurred in this increment.
 
 Follow-up — local source-readiness guard added while the tester arranges the diagnostic email. The guard checks stored receipt, case/file identity, actual byte digest and known completed-source replay. All 87 Python tests passed, including 22 current POC tests. Native digest persistence and atomic attempt/budget reservation are still missing; this guard is not deployed or end-to-end proof. This increment made no cloud changes or inference calls.
 

@@ -4,6 +4,8 @@ The current diagnostic slice is deployed and activated through the documented Da
 
 ## Implemented code and reproducibility
 
+Local follow-up: `src/inference_budget.py` now joins source verification to an atomic SQLite reservation. It limits each service to five attempts, rejects repeated case/service reservations, validates the GPT completion-token cap and retains uncertain reservations. Eight new tests include concurrency, bringing the full suite to 95. Explicit initialization is required and cannot overwrite a ledger. A missing ledger never creates a fresh budget. This is a local adapter only: it is not deployed, does not coordinate copied databases/devices/cloud flows, and does not replace the required shared native budget guard. No real budget was reset or consumed.
+
 | Component | Actual scope |
 |---|---|
 | `src/mail_intake.py` | Executable adapter contract: independent PDF saves, readback receipts, idempotency for identical transport IDs, mixed/invalid/partial-failure retention, conditional archive, safe test-only failure isolation |
