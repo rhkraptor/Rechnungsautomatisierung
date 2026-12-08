@@ -19,6 +19,42 @@ def failure_status(stage):
     return STATUS[stage]
 
 
+def source_readiness(case, file_id, content, *, completed_sources=()):
+    """Offline Workflow 2 gate; never polls, calls inference or closes a case.
+
+    Caller must obtain authoritative case metadata and file bytes separately.
+    Waiting is an execution outcome, not a new business error status. A replay
+    key includes the case, file and digest; business duplicates use DUP-01.
+    This lookup does not reserve a live attempt or prevent concurrent workers;
+    an atomic persistent reservation/budget gate is still required before calls.
+    """
+    if not isinstance(case, dict):
+        raise ValueError('invalid_case_container')
+    result = {'ready': False, 'reason': 'source_receipt_pending',
+              'inference_calls': 0, 'automatic_approval': False}
+    if case.get('SourceState') != 'Stored':
+        return result
+    identity = case.get('RecordId')
+    if not isinstance(identity, str) or not identity.strip():
+        return {**result, 'reason': 'case_identity_missing'}
+    if (not isinstance(file_id, str) or not file_id.strip()
+            or case.get('SourceFileId') != file_id):
+        return {**result, 'reason': 'source_identity_mismatch'}
+    if not isinstance(content, bytes) or not content:
+        return {**result, 'reason': 'source_bytes_missing'}
+    digest = hashlib.sha256(content).hexdigest()
+    expected = case.get('SourceSHA256')
+    if not isinstance(expected, str) or not re.fullmatch(r'[0-9a-f]{64}', expected):
+        return {**result, 'reason': 'source_digest_unverified'}
+    if digest != expected:
+        return {**result, 'reason': 'source_digest_mismatch'}
+    replay_key = json.dumps([identity, file_id, digest], separators=(',', ':'))
+    if replay_key in completed_sources:
+        return {**result, 'reason': 'source_already_processed'}
+    return {**result, 'ready': True, 'reason': 'source_verified',
+            'source_sha256': digest, 'replay_key': replay_key}
+
+
 def duplicate_key(supplier, invoice_number):
     """DUP-01: NFC/casefold; ignore whitespace, dash punctuation and periods.
 

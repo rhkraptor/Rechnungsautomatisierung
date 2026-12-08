@@ -1,5 +1,7 @@
 # Current continuation checkpoint — 2026-12-08
 
+While the tester arranges the diagnostic email, an additional local Workflow 2 source-readiness guard was implemented and tested. It waits for the stored-source receipt, requires matching case/file identity and verifies actual bytes against a saved SHA-256 digest; known completed source keys are skipped. This is not a deployed trigger, readability test or atomic inference reservation. The native intake candidate does not yet populate that digest, so native digest persistence and the persistent budget/concurrency guard remain explicit integration gaps. The updated Python suite passes 87 tests (22 in the current POC module), with no cloud changes or inference calls for this increment.
+
 Read the latest GitHub Issue #1 comments, current code and this checkpoint before acting. Gross-only and DUP-01 decisions are implemented locally, not merely proposed. Historical seven-field research remains unchanged. See ARCHITECTURE.md, CLOUD_PIPELINE.md and PIPELINE_PROOF_PLAN.md.
 
 Workflow 1's first diagnostic slice is deployed and activated through documented Dataverse APIs. Two co-owner grants were applied and read back; actual tester-side visibility and an email-trigger run remain unverified. The deployed flow has no file-write, archive, register-create or inference actions. A fresh controlled diagnostic email is pending; do not announce ordered invoice tests ready yet.

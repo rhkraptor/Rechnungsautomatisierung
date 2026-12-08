@@ -1,6 +1,8 @@
 # Public project status
 
-Report version: 1.6.0
+Report version: 1.6.1
+
+Follow-up — local source-readiness guard added while the tester arranges the diagnostic email. The guard checks stored receipt, case/file identity, actual byte digest and known completed-source replay. All 87 Python tests passed, including 22 current POC tests. Native digest persistence and atomic attempt/budget reservation are still missing; this guard is not deployed or end-to-end proof. This increment made no cloud changes or inference calls.
 
 Updated: 2026-12-08
 

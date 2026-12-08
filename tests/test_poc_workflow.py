@@ -19,6 +19,47 @@ def workspace_temp():
 
 
 class ContractTests(unittest.TestCase):
+    def test_source_event_waits_for_stored_receipt(self):
+        for state in (None, 'Pending', 'unknown'):
+            result = contract.source_readiness({'SourceState': state}, 'file-a', b'%PDF-test')
+            self.assertFalse(result['ready'])
+            self.assertEqual(result['reason'], 'source_receipt_pending')
+            self.assertEqual(result['inference_calls'], 0)
+            self.assertNotIn('ProcessingStatus', result)
+
+    def test_source_identity_and_actual_bytes_must_match(self):
+        content = b'%PDF-synthetic'
+        case = {'RecordId': 'case-a', 'SourceState': 'Stored', 'SourceFileId': 'file-a',
+                'SourceSHA256': __import__('hashlib').sha256(content).hexdigest()}
+        original = deepcopy(case)
+        self.assertEqual(contract.source_readiness(case, 'file-b', content)['reason'],
+                         'source_identity_mismatch')
+        self.assertEqual(contract.source_readiness(case, 'file-a', b'changed')['reason'],
+                         'source_digest_mismatch')
+        self.assertEqual(contract.source_readiness(case, 'file-a', None)['reason'],
+                         'source_bytes_missing')
+        self.assertEqual(case, original)
+
+    def test_stored_flag_alone_never_proves_source_integrity(self):
+        case = {'RecordId': 'case-a', 'SourceState': 'Stored', 'SourceFileId': 'file-a'}
+        self.assertEqual(contract.source_readiness(case, 'file-a', b'%PDF')['reason'],
+                         'source_digest_unverified')
+        case['RecordId'] = None
+        self.assertEqual(contract.source_readiness(case, 'file-a', b'%PDF')['reason'],
+                         'case_identity_missing')
+
+    def test_verified_source_replay_never_starts_another_extraction(self):
+        content = b'%PDF-synthetic'
+        case = {'RecordId': 'case-a', 'SourceState': 'Stored', 'SourceFileId': 'file-a',
+                'SourceSHA256': __import__('hashlib').sha256(content).hexdigest()}
+        first = contract.source_readiness(case, 'file-a', content)
+        self.assertTrue(first['ready'])
+        self.assertFalse(first['automatic_approval'])
+        replay = contract.source_readiness(case, 'file-a', content,
+                                          completed_sources={first['replay_key']})
+        self.assertFalse(replay['ready'])
+        self.assertEqual(replay['reason'], 'source_already_processed')
+
     def test_new_refinement_schema_is_gross_only_and_legacy_unchanged(self):
         from refine_invoice import build_payload, build_poc_payload, validate_poc_fields
         source = 'Example invoice 001 dated 20.10.2026 gross EUR 119,00'
