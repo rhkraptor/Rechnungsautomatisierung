@@ -1,12 +1,16 @@
 # Public project status
 
-Report version: 1.6.2
+Report version: 1.6.3
+
+## Native diagnostic result — 2026-12-09
+
+The first email-triggered diagnostic run succeeded. Action-level history confirms the shared operational folder metadata read and diagnostic receipt both succeeded; the unmatched-message branch was skipped. This verifies the actual native Inbox-to-shared-folder read path, superseding the pending-run statements in the dated history below. Tester-side edit/run-history access remains unconfirmed. Shared-target file write/readback, conditional archival, Workflow 2 and the complete POC remain unproven. No invoice writes, email moves or DI/GPT calls were performed by this diagnostic or its read-only inspection. The next live gate is a separately approved synthetic file write/readback on the same target.
 
 Latest local increment: an explicit SQLite attempt ledger now joins verified source readiness to atomic reservation. Eight new offline tests cover separate five-attempt service caps, duplicate/concurrent reservations, persistent consumption, token limits, initialization and unavailable ledgers. The complete Python suite passes 95 tests. No historical or live budget was initialized, reset or consumed. This local adapter does not coordinate Power Automate or multiple devices; a canonical shared runtime reservation and native integration remain required before inference activation. No cloud changes or inference calls occurred in this increment.
 
 Follow-up — local source-readiness guard added while the tester arranges the diagnostic email. The guard checks stored receipt, case/file identity, actual byte digest and known completed-source replay. All 87 Python tests passed, including 22 current POC tests. Native digest persistence and atomic attempt/budget reservation are still missing; this guard is not deployed or end-to-end proof. This increment made no cloud changes or inference calls.
 
-Updated: 2026-12-08
+Updated: 2026-12-09
 
 This report contains public milestones only. It does not reproduce internal assessments, discussions, identities, resource details, or evidence artifacts.
 

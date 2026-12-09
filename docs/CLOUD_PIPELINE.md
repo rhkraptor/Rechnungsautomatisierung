@@ -1,4 +1,6 @@
-# Workflow 1 implementation checkpoint — 2026-12-08
+# Workflow 1 implementation checkpoint — 2026-12-09
+
+**New verified result:** one native email-triggered run succeeded, including `Read_shared_folder` and `Diagnostic_receipt`; the unmatched branch was skipped. The shared operational folder metadata read through the configured connector is now verified. Direct Graph/REST restrictions below remain route-specific historical findings. Tester-side access, target write/readback, independent document trigger and full invoice processing remain unverified. No file writes, archival, inference or configuration changes were performed for this inspection. Subsequent cloud writes require a concrete approved change; the following December 8 pending-run wording is historical.
 
 The current diagnostic slice is deployed and activated through the documented Dataverse Web API. Two full co-owner grants were applied and read back; an actual tester login/run-history check is still pending. PAC lists the new flow. It filters fresh Inbox messages by a verified sender and `[POC-RECHNUNG] TC-`, then reads shared-folder metadata only. It contains **no file-write, archive, register-create or DI/GPT actions**. Activation is not a successful trigger run.
 
