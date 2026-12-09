@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.6.4
+Report version: 1.6.5
+
+## Approved storage-proof deployment
+
+The user approved the one-file storage test. The existing flow was stopped, its read-only definition backed up, and the storage-proof candidate applied and activated through Dataverse. Definition/state readback and both existing co-owner grants were verified. All 100 Python tests pass, including transition, preservation, unexpected-definition rejection and activation-failure tests. The tenant accepted the definition; actual attachment save/readback remains pending one new controlled email. No invoice file was created by deployment, and no mail was sent/archived or AI service called. The deployed test uses the same operational folder and existing connections; no site, folder, register or new flow was created. This supersedes the pending-approval/deployment statement below.
 
 Next-step preparation: a stopped storage-proof candidate accepts one controlled synthetic standard PDF, probes a fixed proof filename, creates only after a 404, and compares actual readback bytes. It has no archive, register, deletion or inference actions. All 96 Python tests pass; the definition is not tenant-validated or deployed. Updating the existing flow and creating the proof file require separate approval beyond the earlier read-only diagnostic scope.
 

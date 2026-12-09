@@ -219,6 +219,75 @@ class IntakeTests(unittest.TestCase):
 
 
 class NativeIntakeTests(unittest.TestCase):
+    def storage_deployment_fixture(self):
+        import deploy_intake_diagnostic as deployment
+        import json
+        config = {'dataverse_url': 'https://example.crm4.dynamics.com',
+                  'source_site_url': 'https://example.sharepoint.com/sites/synthetic',
+                  'source_folder_path': '/Documents/synthetic', 'test_sender': 'tester@example.test',
+                  'connections': {'shared_office365': 'synthetic-outlook',
+                                  'shared_sharepointonline': 'synthetic-sharepoint'},
+                  'testers': [{'systemuserid': 'synthetic-test-user'}]}
+        old = deployment.prepare(config)
+        old['properties']['definition']['parameters']['EnableIntake']['defaultValue'] = True
+        class Client:
+            def __init__(self):
+                self.workflow = {'workflowid': 'synthetic-flow', 'name': deployment.NAME,
+                                 'statecode': 1, 'clientdata': json.dumps(old)}
+                self.access = {'PrincipalAccesses': [{'Principal': {'ownerid': 'synthetic-test-user'},
+                                                     'AccessMask': deployment.RIGHTS}]}
+                self.writes = []
+                self.reject_activation = False
+            def call(self, method, path, payload=None):
+                if method == 'GET':
+                    return deepcopy(self.access if 'RetrieveShared' in path else self.workflow)
+                self.writes.append(deepcopy(payload))
+                if self.reject_activation and payload == {'statecode': 1}:
+                    raise deployment.Blocked('synthetic_validation_rejection')
+                self.workflow.update(payload)
+                return {}
+        return deployment, config, Client()
+
+    def test_storage_deployment_preserves_backup_grants_and_idempotent_readback(self):
+        deployment, config, client = self.storage_deployment_fixture()
+        with workspace_temp() as folder:
+            backup = Path(folder) / 'before.private.json'
+            result = deployment.update_storage_probe(client, config, '/workflows(synthetic)', backup)
+            self.assertEqual(result['workflow']['statecode'], 1)
+            self.assertEqual(len(client.writes), 3)
+            self.assertEqual(client.writes[0], {'statecode': 0})
+            original = backup.read_bytes()
+            deployment.update_storage_probe(client, config, '/workflows(synthetic)', backup)
+            self.assertEqual(len(client.writes), 3)
+            self.assertEqual(backup.read_bytes(), original)
+
+    def test_storage_deployment_rejects_unexpected_definition_without_mutation(self):
+        deployment, config, client = self.storage_deployment_fixture()
+        client.workflow['clientdata'] = '{}'
+        with workspace_temp() as folder:
+            with self.assertRaisesRegex(deployment.Blocked, 'existing_definition_changed'):
+                deployment.update_storage_probe(client, config, '/workflows(synthetic)', Path(folder)/'backup')
+        self.assertEqual(client.writes, [])
+
+    def test_storage_deployment_requires_existing_coowner_grants(self):
+        deployment, config, client = self.storage_deployment_fixture()
+        client.access = {'PrincipalAccesses': []}
+        with workspace_temp() as folder:
+            with self.assertRaisesRegex(deployment.Blocked, 'coowner_grants_not_fully_verified'):
+                deployment.update_storage_probe(client, config, '/workflows(synthetic)', Path(folder)/'backup')
+        self.assertEqual(client.writes, [])
+
+    def test_storage_deployment_failure_leaves_backup_and_no_automatic_retry(self):
+        deployment, config, client = self.storage_deployment_fixture()
+        client.reject_activation = True
+        with workspace_temp() as folder:
+            backup = Path(folder)/'backup'
+            with self.assertRaisesRegex(deployment.Blocked, 'synthetic_validation_rejection'):
+                deployment.update_storage_probe(client, config, '/workflows(synthetic)', backup)
+            self.assertTrue(backup.exists())
+        self.assertEqual(client.workflow['statecode'], 0)
+        self.assertEqual(len(client.writes), 3)
+
     def test_storage_probe_is_stopped_and_limited_to_one_synthetic_pdf(self):
         import build_intake_flow as native
         flow = native.create_storage_probe_flow()

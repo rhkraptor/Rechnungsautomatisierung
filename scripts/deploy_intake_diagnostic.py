@@ -1,7 +1,9 @@
-"""Manage only the approved diagnostic slice through documented Dataverse APIs.
+"""Manage approved diagnostic/storage-proof slices via documented Dataverse APIs.
 
 Default is local preparation. No generic Flow-service mutation endpoints, browser
-credentials, new environments, sites, storage, mail, inference or role elevation.
+credentials, new environments, sites, mail, inference or role elevation.
+Storage-proof activation requires its own explicit approval; it permits one
+controlled synthetic attachment save/readback in the existing shared folder.
 See https://learn.microsoft.com/en-us/power-automate/manage-flows-with-code .
 """
 import argparse
@@ -14,14 +16,14 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
 import uuid
 
-from build_intake_flow import create_diagnostic_flow
+from build_intake_flow import create_diagnostic_flow, create_storage_probe_flow
 from extract_invoice import ROOT, Blocked, NoRedirect, cli, write_json
 
 NAME = 'INV-POC-01-Email-Intake'
 RIGHTS = 'ReadAccess,WriteAccess,AppendAccess,AppendToAccess,DeleteAccess,ShareAccess,AssignAccess'
 
 
-def prepare(config):
+def prepare(config, *, storage_probe=False):
     origin = urlsplit(config['dataverse_url'])
     if (origin.scheme != 'https' or origin.path not in ('', '/') or origin.query or origin.fragment
             or origin.username or origin.password or origin.port not in (None, 443)
@@ -36,7 +38,7 @@ def prepare(config):
         raise Blocked('invalid_source_folder')
     if not re.fullmatch(r'[^\s;<>@]+@[^\s;<>@]+', config['test_sender']):
         raise Blocked('one_verified_test_sender_required')
-    flow = create_diagnostic_flow()['properties']
+    flow = (create_storage_probe_flow() if storage_probe else create_diagnostic_flow())['properties']
     params = flow['definition']['parameters']
     for name, value in (('SourceSiteUrl', config['source_site_url']),
                         ('SourceFolderPath', config['source_folder_path']),
@@ -127,10 +129,58 @@ def ensure_references(client, config, document):
                 'connectorid': expected, 'connectionid': config['connections'][api]})
 
 
+def verified_coowners(access, testers):
+    expected = set(RIGHTS.split(','))
+    return sum(any(
+        entry.get('Principal', {}).get('systemuserid', entry.get('Principal', {}).get('ownerid')) == user['systemuserid']
+        and expected.issubset({v.strip() for v in entry.get('AccessMask', '').split(',')})
+        for entry in access.get('PrincipalAccesses', [])) for user in testers)
+
+
+def update_storage_probe(client, config, path, backup_path):
+    """Approved same-flow transition only; preserve definition and verify grants.
+
+    Failed or uncertain mutations leave the actual state for explicit inspection;
+    no automatic retry, fallback deployment, new connection or grant occurs.
+    """
+    current = client.call('GET', path+'?$select=workflowid,name,statecode,clientdata')
+    if current['name'] != NAME:
+        raise Blocked('unexpected_workflow_identity')
+    target = quote(json.dumps({'@odata.id': path.lstrip('/')}), safe='')
+    access_path = '/RetrieveSharedPrincipalsAndAccess(Target=@p1)?@p1='+target
+    before_access = client.call('GET', access_path)
+    if verified_coowners(before_access, config['testers']) != len(config['testers']):
+        raise Blocked('coowner_grants_not_fully_verified')
+    candidate = prepare(config, storage_probe=True)
+    candidate['properties']['definition']['parameters']['EnableIntake']['defaultValue'] = True
+    actual = json.loads(current['clientdata'])
+    old = prepare(config)
+    old['properties']['definition']['parameters']['EnableIntake']['defaultValue'] = True
+    if actual not in (old, candidate):
+        raise Blocked('existing_definition_changed_inspect_before_update')
+    if not backup_path.exists():
+        write_json(backup_path, {'workflow': current, 'shared_access': before_access})
+    if actual != candidate or current['statecode'] != 1:
+        if current['statecode'] == 1:
+            client.call('PATCH', path, {'statecode': 0})
+        stopped = client.call('GET', path+'?$select=statecode,clientdata')
+        if stopped['statecode'] != 0 or json.loads(stopped['clientdata']) != actual:
+            raise Blocked('stop_readback_not_verified')
+        client.call('PATCH', path, {'clientdata': json.dumps(candidate)})
+        client.call('PATCH', path, {'statecode': 1})
+    after = client.call('GET', path+'?$select=workflowid,name,statecode,clientdata')
+    if after['statecode'] != 1 or json.loads(after['clientdata']) != candidate:
+        raise Blocked('storage_probe_activation_readback_mismatch')
+    after_access = client.call('GET', access_path)
+    if verified_coowners(after_access, config['testers']) != len(config['testers']):
+        raise Blocked('coowner_grants_changed_after_update')
+    return {'workflow': after, 'shared_access': after_access}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True, type=__import__('pathlib').Path)
-    parser.add_argument('--stage', choices=('prepare', 'create', 'inspect', 'share', 'update-stopped', 'activate-diagnostic'), default='prepare')
+    parser.add_argument('--stage', choices=('prepare', 'create', 'inspect', 'share', 'update-stopped', 'activate-diagnostic', 'update-storage-probe'), default='prepare')
     parser.add_argument('--apply-approved', action='store_true')
     args = parser.parse_args()
     if not args.config.resolve().is_relative_to((ROOT/'private').resolve()):
@@ -169,6 +219,10 @@ def main():
                 'type': 1, 'primaryentity': 'none', 'statecode': 0,
                 'description': 'Synthetic invoice intake; approved read-only diagnostic slice.',
                 'clientdata': json.dumps(document)})
+        elif args.stage == 'update-storage-probe':
+            probe = update_storage_probe(client, config, path, folder/'before-storage-probe.private.json')
+            write_json(folder/'storage-probe-readback.private.json', probe)
+            report.update(storage_probe_active=True, coowner_grants_verified=len(config['testers']))
         elif args.stage == 'share':
             existing = client.call('GET', path+'?$select=name,clientdata')
             if existing['name'] != NAME:
