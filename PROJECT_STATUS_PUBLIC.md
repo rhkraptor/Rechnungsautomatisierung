@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.6.6
+Report version: 1.6.7
+
+## Native PDF storage proof passed
+
+A subsequent controlled email-triggered run succeeded. Attachment eligibility/retrieval, shared-folder read, proof-file creation, readback and the storage receipt all succeeded. The byte-comparison success branch executed and its mismatch branch was skipped. The initial file probe returned NotFound, followed by the expected create-after-404 branch; it was not an unhandled storage failure. This proves one synthetic attachment was saved in the operational shared target and read back with matching bytes. It supersedes the pending storage proof below. The earlier rejected email remains a separate preserved attempt, and its exact attachment-count cause is not independently established. No archival, register updates, deletion or DI/GPT calls occurred. Multiple-PDF intake, replay/recovery, conditional archival, Workflow 2 and the full POC remain incomplete.
 
 ## First storage-test attempt: input rejected
 
