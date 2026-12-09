@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.6.5
+Report version: 1.6.6
+
+## First storage-test attempt: input rejected
+
+The new storage-test email triggered the flow, but `Attachment_count_invalid` executed and the attachment retrieval, file creation, readback and storage receipt were all skipped. The overall run reported Succeeded because the rejection branch is a Compose action; this is **not storage success**. The exact observed attachment count is not exposed by the inspected metadata. A narrowly filtered Graph message-metadata read was blocked with HTTP 403. Sender confirmation of a normal single-file attachment is pending before attributing the cause to the email or trigger payload. No correction, resend, file write, archival or inference is claimed. Native shared-target write/readback remains unproven.
 
 ## Approved storage-proof deployment
 
