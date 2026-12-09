@@ -214,6 +214,7 @@ def main():
     folder = ROOT / 'private' / 'pipeline-build' / ('intake-'+str(uuid.uuid4()))
     folder.mkdir(parents=True)
     write_json(folder/'workflow1.private.json', create_intake_flow())
+    write_json(folder/'storage-probe.private.json', create_storage_probe_flow())
     write_json(folder/'register-schema.private.json', current_register_schema())
     write_json(folder/'build-report.private.json', {'status': 'generated_not_deployed',
         'created_at': datetime.now(timezone.utc).isoformat(), 'cloud_calls': 0, 'inference_calls': 0,
@@ -242,6 +243,55 @@ def create_diagnostic_flow():
         'Diagnostic_receipt': action('Compose', {'stage': 'shared_folder_read', 'outcome': 'passed',
             'invoice_writes': 0, 'archive_enabled': False, 'inference_calls': 0}, 'Read_shared_folder')}, {
         'Disabled_or_unmatched': action('Compose', 'No processing enabled for this message.')})}
+    native_security(definition['actions'])
+    return flow
+
+
+def create_storage_probe_flow():
+    """Stopped candidate: one controlled PDF, fixed proof file, no overwrite.
+
+    Requires a separate approval to replace the existing diagnostic definition.
+    No register, archive, inference, new folder or permission changes are included.
+    Native binary readback representation remains an explicit test dependency.
+    """
+    flow = create_diagnostic_flow()
+    definition = flow['properties']['definition']
+    definition['triggers']['Synthetic_inbox']['inputs']['parameters']['subjectFilter'] = '[POC-RECHNUNG] TC-01-STORAGE'
+    path = "@concat(parameters('SourceFolderPath'),'/INV-POC-STORAGE-CHECK-001.pdf')"
+    steps = {
+        'Read_shared_folder': sp('GetFolderMetadataByPath', {
+            'dataset': "@parameters('SourceSiteUrl')", 'path': "@parameters('SourceFolderPath')"}),
+        'Get_attachment': connector('shared_office365', 'GetAttachment_V2', {
+            'messageId': "@triggerBody()?['id']",
+            'attachmentId': "@first(triggerBody()?['attachments'])?['id']"}, 'Read_shared_folder'),
+        'Valid_bytes': condition("@and(greater(int(coalesce(body('Get_attachment')?['size'],0)),0),lessOrEquals(int(coalesce(body('Get_attachment')?['size'],0)),20000000),not(empty(body('Get_attachment')?['contentBytes'])))", {
+            'Probe_file': sp('GetFileMetadataByPath', {
+                'dataset': "@parameters('SourceSiteUrl')", 'path': path}),
+            'Resolve_probe': condition("@equals(outputs('Probe_file')?['statusCode'],200)", {
+                'Reuse_existing': action('Compose', 'Existing proof file will only be read and compared.')}, {
+                'Only_create_after_404': condition("@equals(outputs('Probe_file')?['statusCode'],404)", {
+                    'Create_proof_file': sp('CreateFile', {'dataset': "@parameters('SourceSiteUrl')",
+                        'folderPath': "@parameters('SourceFolderPath')", 'name': 'INV-POC-STORAGE-CHECK-001.pdf',
+                        'body': "@base64ToBinary(body('Get_attachment')?['contentBytes'])"})}, {
+                    'Probe_failed': action('Terminate', {'runStatus': 'Failed',
+                        'runError': {'code': 'storage_probe_failed', 'message': 'No file created.'}})})},
+                'Probe_file', ['Succeeded', 'Failed', 'TimedOut']),
+            'Read_back': sp('GetFileContentByPath', {
+                'dataset': "@parameters('SourceSiteUrl')", 'path': path}, 'Resolve_probe'),
+            'Compare_bytes': condition("@equals(body('Read_back')?['$content'],body('Get_attachment')?['contentBytes'])", {
+                'Storage_receipt': action('Compose', {'stage': 'synthetic_storage_readback',
+                    'outcome': 'passed', 'archive_enabled': False, 'inference_calls': 0})}, {
+                'Readback_failed': action('Terminate', {'runStatus': 'Failed', 'runError': {
+                    'code': 'storage_readback_mismatch', 'message': 'No archive or inference performed.'}})}, 'Read_back')}, {
+            'Invalid_bytes': action('Terminate', {'runStatus': 'Failed', 'runError': {
+                'code': 'attachment_bytes_invalid', 'message': 'No file created.'}})}, 'Get_attachment')}
+    single = condition("@equals(length(coalesce(triggerBody()?['attachments'],json('[]'))),1)", {
+        'Eligible_pdf': condition("@and(equals(first(triggerBody()?['attachments'])?['name'],'T01_standard.pdf'),equals(coalesce(first(triggerBody()?['attachments'])?['isInline'],false),false),not(empty(first(triggerBody()?['attachments'])?['id'])))", steps, {
+            'Attachment_not_eligible': action('Compose', 'No write: expected one synthetic standard PDF.')})}, {
+        'Attachment_count_invalid': action('Compose', 'No write: expected exactly one attachment.')})
+    definition['actions'] = {'Enabled': condition(
+        "@and(parameters('EnableIntake'),equals(triggerBody()?['subject'],'[POC-RECHNUNG] TC-01-STORAGE'),equals(triggerBody()?['from'],parameters('TestSender')))",
+        {'Single_attachment': single}, {'Disabled_or_unmatched': action('Compose', 'No processing enabled.')})}
     native_security(definition['actions'])
     return flow
 

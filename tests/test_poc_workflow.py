@@ -219,6 +219,29 @@ class IntakeTests(unittest.TestCase):
 
 
 class NativeIntakeTests(unittest.TestCase):
+    def test_storage_probe_is_stopped_and_limited_to_one_synthetic_pdf(self):
+        import build_intake_flow as native
+        flow = native.create_storage_probe_flow()
+        definition = flow['properties']['definition']
+        self.assertEqual(flow['properties']['state'], 'Stopped')
+        self.assertFalse(definition['parameters']['EnableIntake']['defaultValue'])
+        serialized = __import__('json').dumps(flow)
+        for forbidden in ('MoveV2', 'PostItem', 'PatchItem', 'DeleteFile', 'DIKey', 'LLMKey'):
+            self.assertNotIn(forbidden, serialized)
+        self.assertIn('T01_standard.pdf', serialized)
+        self.assertIn('TC-01-STORAGE', serialized)
+        self.assertIn('Only_create_after_404', serialized)
+        self.assertIn('storage_readback_mismatch', serialized)
+        def walk(actions):
+            for name, item in actions.items():
+                self.assertTrue(set(item.get('runAfter', {})).issubset(actions), name)
+                if item['type'] == 'OpenApiConnection':
+                    self.assertEqual(item['inputs']['retryPolicy'], {'type': 'none'})
+                    self.assertIn('secureData', item['runtimeConfiguration'])
+                walk(item.get('actions', {}))
+                walk(item.get('else', {}).get('actions', {}))
+        walk(definition['actions'])
+
     def test_dataverse_query_encoding_and_no_redirects(self):
         import deploy_intake_diagnostic as deployment
         client = object.__new__(deployment.Dataverse)

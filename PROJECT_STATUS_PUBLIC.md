@@ -1,6 +1,8 @@
 # Public project status
 
-Report version: 1.6.3
+Report version: 1.6.4
+
+Next-step preparation: a stopped storage-proof candidate accepts one controlled synthetic standard PDF, probes a fixed proof filename, creates only after a 404, and compares actual readback bytes. It has no archive, register, deletion or inference actions. All 96 Python tests pass; the definition is not tenant-validated or deployed. Updating the existing flow and creating the proof file require separate approval beyond the earlier read-only diagnostic scope.
 
 ## Native diagnostic result — 2026-12-09
 
