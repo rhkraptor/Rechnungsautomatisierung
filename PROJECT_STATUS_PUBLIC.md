@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.7.1
+Report version: 1.7.2
+
+## Native register creation passed
+
+The operator ran the approved helper. Action-level history confirms register creation, all 24 field additions and the final field read succeeded. Initial NotFound was handled by the intended create-after-404 branch. This verifies native register/field creation, superseding pending-run wording below. The helper's receipt explicitly does not certify semantic schema or tester access. A separate Graph site/list inventory did not return a unique matching register, so independent schema validation through that route remains blocked; no absence or deletion is inferred. No business-intake changes, email moves, permission changes or inference occurred. Next verify actual schema, register write/readback and tester access before binding full intake; the POC remains incomplete.
 
 ## Approved register helper deployed
 
