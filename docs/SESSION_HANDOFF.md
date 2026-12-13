@@ -4,6 +4,14 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Updated tester report and field mapping — 13 December 2026
+
+User-forwarded updated tester message independently confirms IT-01 passed and register ID 2 OriginalFileName/ReceivedAt/Vorgang gestartet/Stored/SourcePath. Original screenshots/email have not been retrieved. Tester reports SourceSHA256 empty, requests German-English mapping and personal-list academic clarification. Verify_bytes performs equality, not SHA calculation; preserve that distinction. docs/FIELD_MAPPING.md now maps all generated fields plus built-in ID/Title; only Dienstleister/Betrag labels are explicitly sourced from tester's field-list feedback, remaining German terms proposed until final-list reconciliation. No cloud labels/schema changed.
+
+Microsoft product-team/support sources confirm personal-list storage distinction and SharePoint backing, but professor must confirm whether the course requires a team-site list. Private draft question and reply are in private/implementation-20261213/tester-update-and-clarification.private.md, neither sent. Do not publish private university links/names.
+
+Tester requests invoice-register IDs 1 and 2 removed before formal tests to avoid TC-12 interference. Record as requested future baseline task, not immediate deletion authorization. ID 2 is still used in source diagnostics; preserve evidence before a specifically scoped cleanup. Never include canonical/diagnostic control budgets in invoice cleanup. Native duplicate detection remains unintegrated; agreed DUP-01 uses completed originals only. TC-11 DOCX vs IT-01 PDF distinguished; authoritative exact TC-12 test-plan wording still unverified. Full Workflow 2 release remains pending, no new source pass claimed.
+
 ## Initializer passed; source/preflight BLOCKED — 13 December 2026
 
 Native initializer first run created/read back the canonical original budget and Initialization_receipt passed; second run Existing_budget_retained passed without resetting it. No calls/reservations consumed. Source backfill exact message/sender/subject/attachment reads passed, but Original_or_source_changed executed, all receipt writes skipped. Preflight Receipt_pending executed and Workflow2_preflight_receipt skipped. Do not interpret overall Succeeded as those gate proofs. Exact failed conjunct remains unknown.

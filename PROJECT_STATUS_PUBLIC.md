@@ -1,6 +1,14 @@
 # Public project status
 
-Report version: 1.11.2
+Report version: 1.11.3
+
+## Tester confirmation and schema terminology
+
+The tester independently reports that the historical IT-01 PDF intake passed and confirms the stored register source state/path and original filename. This supplements the saved native run proof; original tester screenshots have not been received. The empty SourceSHA256 is expected because Verify_bytes compares bytes without computing a digest. Source receipt/preflight work remains blocked as previously recorded; full Workflow 2 test release has not occurred.
+
+Added [German/English field mapping](docs/FIELD_MAPPING.md) against the current generated register schema. It distinguishes business fields, built-in numeric row ID, stable case identity, source/version/digest and final filing fields. German wording is proposed except for explicitly supplied business labels; final field-list reconciliation remains necessary. No cloud column was renamed.
+
+The existing register is on a work-account personal SharePoint site and uses verified SharePoint connector/REST operations. Technical platform backing does not establish academic acceptance of that site type; a supervisor clarification is drafted privately and has not been sent. The tester's requested pretest cleanup is recorded for the formal-test baseline after evidence preservation and explicit scope approval. No test entries, source PDFs or control/budget records were deleted.
 
 ## Canonical budget initialized; source backfill remains blocked
 
