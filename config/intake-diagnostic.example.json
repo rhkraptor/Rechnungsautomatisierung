@@ -7,6 +7,13 @@
   "source_folder_path": "/<existing-operational-shared-folder>",
   "register_site_url": "https://<tenant>-my.sharepoint.com/personal/<authorized-list-owner>",
   "register_id": "<verified-list-guid-from-settings>",
+  "intake_state_file": "private/<existing-intake-state>.json",
+  "intake_proof": {
+    "source_actions": "private/<verified-storage-actions>.json",
+    "source_definition": "private/<matching-storage-definition>.json",
+    "register_actions": "private/<verified-register-actions>.json",
+    "register_definition": "private/<matching-register-definition>.json"
+  },
   "test_sender": "<authorized-synthetic-test-sender>",
   "connections": {
     "shared_office365": "<existing-outlook-connection-id>",

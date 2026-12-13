@@ -1,5 +1,17 @@
 # Current implementation checkpoint — 2026-12-13
 
+## Intake-only deployment candidate
+
+`create_intake_storage_flow()` joins source storage and per-attachment register cases but removes all email-move branches/parameters and contains no inference. Its initial subject prefix is `[POC-RECHNUNG] TC-11 INTAKE` for the controlled sender. Target-list identity is read before writes; source bytes and the persisted case/file/path/Stored receipt are checked before counting an attachment. Partial/mixed failures keep the email. This is not a complete invoice-processing or archival flow. Source hashes are still absent and identifiers exceeding the current 255-character indexed fields stop explicitly.
+
+`deploy_intake_storage.py` prepares offline by default. An approved apply updates the SAME intake flow, checks successful native action evidence against matching source/register definitions, verifies current definition/co-owner grants, backs it up and verifies state/definition/grants after activation. It creates no cloud resource and performs no permission changes. Unknown definitions or grants block before mutation; uncertain operations require inspection rather than automatic retries. Current read-only inspection passed; 123 Python tests passed. No full-intake deployment or live run occurred yet.
+
+```powershell
+python -B scripts/deploy_intake_storage.py --config private/intake/config.private.json
+```
+
+The reviewed example contains private-state/proof placeholders. Do not clear or regenerate inference budgets to prepare intake. Owner-reported tester List editing access is recorded; individual tester confirmation was waived as a continuation gate. Prior component-proof and register-setup history follows; references to mandatory tester confirmation there no longer block this preparation.
+
 The active one-file storage-proof flow and both co-owner grants were refreshed read-only; PAC still selects the expected environment. Its earlier native save/readback passed. No cloud configuration was changed in this preparation.
 
 `scripts/build_register_setup.py` builds a stopped manual setup flow and typed REST/XML manifest for a new `INV-POC-Invoice-Register`. `verify_register_fields` checks a complete field snapshot for required/type/date/number/choice/uniqueness/index constraints without modifying anything. Expected PDF business fields remain nullable on ingestion; gross-only target fields and existing stage statuses are preserved. The register is separate from the historical test list, using its observed existing personal-site context. No new site is proposed.

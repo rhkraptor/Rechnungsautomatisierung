@@ -149,7 +149,13 @@ def create_intake_flow():
                 'Save_source_receipt': register('PatchItem', {'id': "@variables('CurrentRow')",
                     'item/SourceFileId': "@body('File_metadata')?['Id']", 'item/SourcePath': path,
                     'item/SourceState/Value': 'Stored', 'item/ErrorReason': ''}),
-                'Count_saved': action('IncrementVariable', {'name': 'Saved', 'value': 1}, 'Save_source_receipt')}, {
+                'Read_saved_receipt':sp('HttpRequest',{
+                    'dataset':"@parameters('RegisterSiteUrl')",'parameters/method':'GET',
+                    'parameters/uri':"_api/web/lists(guid'@{parameters('RegisterId')}')/items(@{variables('CurrentRow')})?$select=RecordId,SourceFileId,SourcePath,SourceState",
+                    'parameters/headers':{'Accept':'application/json;odata=nometadata'}},'Save_source_receipt'),
+                'Verify_saved_receipt':condition("@and(equals(body('Read_saved_receipt')?['RecordId'],variables('CurrentCase')),equals(body('Read_saved_receipt')?['SourceFileId'],body('File_metadata')?['Id']),equals(body('Read_saved_receipt')?['SourceState'],'Stored'),equals(body('Read_saved_receipt')?['SourcePath'],"+path[1:]+"))",{
+                    'Count_saved':action('IncrementVariable',{'name':'Saved','value':1})},{
+                    'Receipt_mismatch':error('register_source_receipt_mismatch')},'Read_saved_receipt')}, {
                 'Missing_file_identity': error('source_metadata_missing')}, 'File_metadata')}, {
             'Readback_mismatch': error('source_readback_mismatch')}, 'Read_back')}
     # Never form a source path or write bytes before the case identity is valid.
@@ -176,8 +182,10 @@ def create_intake_flow():
         "@greater(variables('CurrentRow'),0)", {
             'Record_storage_failure':register('PatchItem', {'id':"@variables('CurrentRow')",
                 'item/ErrorReason':'storage_operation_failed'})}, after='Catch_save')
-    valid_pdf = condition("@and(endsWith(toLower(coalesce(items('Each_attachment')?['name'],'')),'.pdf'),equals(coalesce(items('Each_attachment')?['isInline'],false),false),not(empty(items('Each_attachment')?['id'])),lessOrEquals(length(items('Each_attachment')?['id']),255))", {
-        'Fault_or_save': real_or_fault}, {'Disallowed': error('disallowed_attachment', 'format')}, 'Reset_case')
+    valid_pdf = condition("@and(endsWith(toLower(coalesce(items('Each_attachment')?['name'],'')),'.pdf'),equals(coalesce(items('Each_attachment')?['isInline'],false),false),not(empty(items('Each_attachment')?['id'])))", {
+        'Transport_identity_fits':condition("@lessOrEquals(length(items('Each_attachment')?['id']),255)",{
+            'Fault_or_save':real_or_fault},{'Transport_id_too_long':error('attachment_identity_exceeds_register_limit')})},
+        {'Disallowed': error('disallowed_attachment', 'format')}, 'Reset_case')
     loop = {'type': 'Foreach', 'foreach': "@coalesce(triggerBody()?['attachments'],json('[]'))",
             'runtimeConfiguration': {'concurrency': {'repetitions': 1}}, 'runAfter': {},
             'actions': {'Reset_row': set_var('CurrentRow', 0),
@@ -198,7 +206,11 @@ def create_intake_flow():
             'Each_attachment', ['Succeeded', 'Failed', 'TimedOut'])}
     full['Archive_gate']['actions']['Archival_authorized']['actions']['Archive_failure']['runAfter']['Move_email'] = ['Failed', 'TimedOut']
     gate = condition("@and(parameters('StorageReadWriteVerified'),parameters('CaseLedgerVerified'),not(empty("+msg+")),lessOrEquals(length(coalesce("+msg+",'')),255))", full, {
-        'Configuration_blocked': action('Compose', 'No writes: target/ledger or transport identity not verified.')})
+        'Configuration_blocked': action('Compose', {'stage':'source_intake','outcome':'blocked',
+            'reason':'target_ledger_or_message_identity_not_verified',
+            'message_identity_length':"@length(coalesce("+msg+",''))",
+            'storage_verified':"@parameters('StorageReadWriteVerified')",
+            'ledger_verified':"@parameters('CaseLedgerVerified')"})})
     mode = condition("@parameters('DiagnosticOnly')", {
         'Read_shared_folder': sp('GetFolderMetadataByPath', {'dataset': "@parameters('SourceSiteUrl')",
                                                            'path': "@parameters('SourceFolderPath')"})}, {'Verified_intake': gate})
@@ -230,6 +242,7 @@ def main():
     folder = ROOT / 'private' / 'pipeline-build' / ('intake-'+str(uuid.uuid4()))
     folder.mkdir(parents=True)
     write_json(folder/'workflow1.private.json', create_intake_flow())
+    write_json(folder/'intake-storage.private.json', create_intake_storage_flow())
     write_json(folder/'storage-probe.private.json', create_storage_probe_flow())
     write_json(folder/'register-schema.private.json', current_register_schema())
     write_json(folder/'build-report.private.json', {'status': 'generated_not_deployed',
@@ -259,6 +272,42 @@ def create_diagnostic_flow():
         'Diagnostic_receipt': action('Compose', {'stage': 'shared_folder_read', 'outcome': 'passed',
             'invoice_writes': 0, 'archive_enabled': False, 'inference_calls': 0}, 'Read_shared_folder')}, {
         'Disabled_or_unmatched': action('Compose', 'No processing enabled for this message.')})}
+    native_security(definition['actions'])
+    return flow
+
+
+def create_intake_storage_flow():
+    """Stopped first full-intake slice: no latent mail moves or inference calls."""
+    flow=create_intake_flow()
+    definition=flow['properties']['definition']
+    params=definition['parameters']
+    params['DiagnosticOnly']['defaultValue']=False
+    prefix='[POC-RECHNUNG] TC-11 INTAKE'
+    definition['triggers']['Synthetic_inbox']['inputs']['parameters']['subjectFilter']=prefix
+    definition['actions']['Enabled']['expression']="@and(parameters('EnableIntake'),startsWith(coalesce(triggerBody()?['subject'],''),'"+prefix+"'),equals(triggerBody()?['from'],parameters('TestSender')))"
+    for name in ('EnableArchival','ArchiveTargetVerified','ArchiveFolderId'):
+        del params[name]
+    mode=definition['actions']['Enabled']['actions']['Diagnostic_or_intake']
+    gate=mode['else']['actions']['Verified_intake']
+    full=gate['actions']
+    del full['Archive_gate']
+    full['Intake_result']=condition("@and(equals(actions('Each_attachment')?['status'],'Succeeded'),greater(variables('Saved'),0),equals(length(variables('Errors')),0),equals(variables('Saved'),length(coalesce(triggerBody()?['attachments'],json('[]')))))",{
+        'Intake_receipt':action('Compose',{'stage':'source_intake_registered','outcome':'passed',
+            'saved_count':"@variables('Saved')",'archive_enabled':False,'inference_calls':0,
+            'source_digest_verified':False})},{
+        'Intake_retained':action('Compose',{'stage':'source_intake','outcome':'review_required',
+            'saved_count':"@variables('Saved')",'reasons':"@variables('Errors')",
+            'no_attachment':"@empty(triggerBody()?['attachments'])",'archive_enabled':False,'inference_calls':0})},
+        'Each_attachment',['Succeeded','Failed','TimedOut'])
+    read=sp('HttpRequest',{'dataset':"@parameters('RegisterSiteUrl')",'parameters/method':'GET',
+        'parameters/uri':"_api/web/lists(guid'@{parameters('RegisterId')}')?$select=Id,Title,BaseTemplate",
+        'parameters/headers':{'Accept':'application/json;odata=nometadata'}})
+    mode['else']['actions']={
+        'Read_intake_register':read,
+        'Intake_register_identity':condition("@and(equals(toLower(body('Read_intake_register')?['Id']),toLower(parameters('RegisterId'))),equals(body('Read_intake_register')?['Title'],'INV-POC-Invoice-Register'),equals(body('Read_intake_register')?['BaseTemplate'],100))",{
+            'Verified_intake':gate},{
+            'Wrong_intake_register':action('Terminate',{'runStatus':'Failed','runError':{
+                'code':'register_identity_mismatch','message':'No intake writes attempted.'}})},'Read_intake_register')}
     native_security(definition['actions'])
     return flow
 

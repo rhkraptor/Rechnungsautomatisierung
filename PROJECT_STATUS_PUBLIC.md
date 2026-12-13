@@ -1,6 +1,16 @@
 # Public project status
 
-Report version: 1.7.5
+Report version: 1.8.0
+
+## First full-intake slice prepared
+
+The operator reports both testers now have List item-editing access and waived individual confirmation as a continuation gate. Independent tester sign-in remains unperformed, without blocking preparation.
+
+A stopped intake-only candidate now joins the verified shared folder and register. It verifies register identity, reserves/reuses a per-attachment case, saves independently eligible PDFs, checks bytes and reads back the register source receipt before counting success. Mixed/failed inputs retain the email. The initial trigger is restricted to the controlled sender and new subject prefix `[POC-RECHNUNG] TC-11 INTAKE`. There are **no latent email-move or AI actions**, no new sites/folders or permission changes. The same existing intake flow is the proposed update target.
+
+The deployment utility checks saved successful native actions and matching target definitions before any mutation, verifies the expected current flow/co-owners, backs it up and supports exact definition/state/grant readback. Default execution prepares locally without authentication. All 123 Python tests passed. Read-only inspection confirmed matching proof bindings, active existing state and both co-owner grants. No full-intake deployment, register/file writes, mail moves or inference occurred in this preparation. Specific same-flow deployment approval is pending.
+
+Limits remain explicit: transport identifiers must fit the current 255-character indexed fields; oversized identities stop without truncation. Native full-intake behavior remains untested. Source digest persistence, shared inference reservation, archival, final filing, Workflow 2 and complete POC acceptance remain separate work. The previous synthetic register/file diagnostics remain preserved.
 
 ## Native register write/readback passed
 

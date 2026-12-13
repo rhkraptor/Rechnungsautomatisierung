@@ -34,6 +34,7 @@
 !/scripts/build_register_setup.py
 !/scripts/deploy_register_setup.py
 !/scripts/deploy_intake_diagnostic.py
+!/scripts/deploy_intake_storage.py
 !/scripts/evaluate_invoice_batch.py
 !/scripts/validate_saved_results.py
 !/scripts/build_review_kit.py
@@ -68,6 +69,7 @@
 !/tests/test_poc_workflow.py
 !/tests/test_inference_budget.py
 !/tests/test_register_setup.py
+!/tests/test_intake_storage.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html
