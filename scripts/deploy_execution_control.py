@@ -9,12 +9,43 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import uuid
+import re
 from urllib.parse import quote
 from build_execution_control import create_control_setup_flow, create_readiness_flow, create_budget_proof_flow
+from build_workflow2 import create_budget_initialize_flow, create_source_preflight_flow, create_source_backfill_flow
 from deploy_intake_diagnostic import Dataverse, prepare
 from extract_invoice import ROOT, Blocked, write_json
 
-BUILDERS={'setup':create_control_setup_flow,'readiness':create_readiness_flow,'budget-proof':create_budget_proof_flow}
+BUILDERS={'setup':create_control_setup_flow,'readiness':create_readiness_flow,'budget-proof':create_budget_proof_flow,
+          'budget-initialize':create_budget_initialize_flow,'source-preflight':create_source_preflight_flow,
+          'source-backfill':create_source_backfill_flow}
+
+
+def require_native_execution_proof(config):
+    """Require passed native actions AND exact matching helper bindings."""
+    proof=config.get('execution_proof',{})
+    for purpose,names in (
+            ('readiness',{'Read_archive_folder','Metadata_verified','Readiness_receipt'}),
+            ('budget-proof',{'Control_verified','Reservation_verified','Stale_write_rejected',
+                             'Durable_reservation_intact','Budget_proof_receipt'})):
+        prefix='readiness' if purpose=='readiness' else 'budget'
+        def load(key):
+            path=(ROOT/proof.get(key,'')).resolve()
+            if not path.is_relative_to((ROOT/'private').resolve()) or not path.is_file():
+                raise Blocked('native_execution_proof_missing')
+            return json.loads(path.read_text(encoding='utf-8-sig'))
+        runs=load(prefix+'_actions').get('runs',[])
+        passed=False
+        for run in runs:
+            actions={a.get('name'):a for a in run.get('actions',[])}
+            ok=run.get('status')=='Succeeded' and all(actions.get(n,{}).get('status')=='Succeeded' for n in names)
+            if purpose=='budget-proof':ok=ok and actions.get('Stale_write',{}).get('code')=='PreconditionFailed'
+            passed=passed or ok
+        if not passed:raise Blocked('native_'+prefix+'_proof_not_passed')
+        actual=load(prefix+'_definition')
+        expected,_=prepare_helper(config,purpose,enabled=True)
+        if actual.get('statecode')!=1 or json.loads(actual['clientdata'])!=expected:
+            raise Blocked('native_'+prefix+'_proof_binding_mismatch')
 
 
 def prepare_helper(config,purpose,*,enabled=False):
@@ -27,8 +58,19 @@ def prepare_helper(config,purpose,*,enabled=False):
         values.update(RegisterId=str(uuid.UUID(config['register_id'])),EnableReadiness=bool(enabled))
     elif purpose=='setup':
         values.update(EnableSetup=bool(enabled),AllowRegisterCreation=bool(enabled))
-    else:
+    elif purpose=='budget-proof':
         values.update(ControlSiteUrl=config['register_site_url'],EnableBudgetDiagnostic=bool(enabled))
+    elif purpose=='source-backfill':
+        values.update(RegisterId=str(uuid.UUID(config['register_id'])),TestSender=config['test_sender'],EnableSourceReceipt=bool(enabled))
+    else:
+        ref=config.get('authorization_reference','')
+        if not re.fullmatch(r'[A-Za-z0-9._:-]{1,200}',ref) or ref.startswith('diagnostic:'):
+            raise Blocked('original_authorization_reference_required')
+        values.update(ControlSiteUrl=config['register_site_url'],AuthorizationReference=ref)
+        if purpose=='budget-initialize':
+            values.update(EnableInitialization=bool(enabled),OriginalAuthorizationVerified=bool(enabled))
+        else:
+            values.update(EnablePreflight=bool(enabled),RegisterId=str(uuid.UUID(config['register_id'])))
     for key,value in values.items():
         if key in definition['parameters']:definition['parameters'][key]['defaultValue']=value
     def authenticate(actions):
@@ -91,6 +133,8 @@ def main():
         prefix='execution-control-'+args.purpose
         write_json(folder/(prefix+'-candidate.private.json'),document)
         if args.apply_approved:
+            if args.purpose in ('budget-initialize','source-preflight','source-backfill'):
+                require_native_execution_proof(config)
             if args.previous_candidate:
                 previous_path=args.previous_candidate.resolve()
                 if not previous_path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_previous_candidate_required')

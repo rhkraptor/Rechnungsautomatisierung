@@ -4,6 +4,28 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Workflow 2 source and canonical ledger binding
+
+`scripts/build_workflow2.py` prepares three stopped manual helpers, not an extraction-complete flow. Source receipt backfill accepts a numeric invoice-register item ID and reads that authoritative Stored case. It searches only the case's exact internet message ID, requires one message with the configured synthetic sender/subject, retrieves the referenced attachment and compares it with source bytes bracketed by matching metadata. It preserves existing RawJson keys, conditionally writes only the source receipt and verifies the full saved document. Source files, mail and invoice business statuses are untouched. A transport fallback ID that cannot resolve as an internet ID stops; the helper does not broaden its query.
+
+The initializer needs an explicitly bound original authorization reference and two disabled-by-default approval flags. It verifies the control/key identity, creates a five-DI/five-GPT empty ledger only when its unique key is absent, then verifies readback. Existing or ambiguous results cause no reset/overwrite; absence of a success receipt is not a new initialized budget. Creating another authorization reference is not an implicit new allowance. Keep one stable reference for the originally approved experiment.
+
+Read-only extraction preflight accepts the same numeric case ID, parses its version receipt, brackets a binary source read, verifies PDF header/encoded size/file identity/version and checks the exact canonical ledger, caps and used counts. It creates no reservation and does not authorize or perform inference. A completed case or missing receipt/ledger cannot produce Workflow2_preflight_receipt. This pilot is manual; an automatic event-triggered worker, actual inference transport and downstream processing remain later integration steps.
+
+`deploy_execution_control.py` prepares these helper bindings without authentication. Approved apply requires passed native readiness and stale-write proof actions plus exact saved helper definitions for the same sites. `deploy_intake_storage.py --source-version` similarly requires those proofs and accepts only the known current intake definition or exact new candidate; both co-owner grants are checked before/after. It has a separate backup/report and no inference/archive actions.
+
+```powershell
+python -B scripts/build_workflow2.py
+python -B scripts/deploy_intake_storage.py --config private/workflow2/config.private.json --source-version
+python -B scripts/deploy_execution_control.py --config private/workflow2/config.private.json --purpose source-backfill
+python -B scripts/deploy_execution_control.py --config private/workflow2/config.private.json --purpose budget-initialize
+python -B scripts/deploy_execution_control.py --config private/workflow2/config.private.json --purpose source-preflight
+```
+
+All commands above are offline preparations. Separate approval is required for cloud apply and canonical initialization. Manual portal runs remain necessary after helper deployment. Neither new Azure resources nor AI/archival activation is included. 147 offline tests passed; the new native helpers are not yet tenant-tested.
+
+Read-only PAC connection inventory used the verified Dataverse URL (the environment display identifier is not accepted by this verb). It showed Dataverse, Outlook, OneDrive and SharePoint connections, with no formrecognizer or azureopenai connection. The [Document Intelligence connector](https://learn.microsoft.com/en-us/connectors/formrecognizer/) and [Azure OpenAI connector](https://learn.microsoft.com/en-us/connectors/azureopenai/) contracts were inspected. Native transport still needs secure connection configuration and verification that the selected request route supports the existing model, strict evidence payload, 1,024 completion tokens and no automatic retries. No API credentials were requested, exposed or persisted, and no new connection was created.
+
 ## Native control readiness passed; budget proof candidate
 
 Both approved manual helpers passed. The existing archive folder is readable through Outlook HttpRequest and stored fixture metadata satisfies the identity/version/size gate. The setup helper created the separate execution-control list, added both fields and read back the schema. Original direct Graph 403 remains a client-route restriction, not evidence that the native connection is blocked.

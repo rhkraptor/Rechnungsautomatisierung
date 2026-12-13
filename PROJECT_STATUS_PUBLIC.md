@@ -1,6 +1,16 @@
 # Public project status
 
-Report version: 1.10.4
+Report version: 1.11.0
+
+## Source and Workflow 2 preflight wiring prepared
+
+Implemented a safe transition from the known intake-only definition to version-bound receipts, preserving both co-owner grants and backing up before update. Native readiness and conditional-budget proofs must match the configured targets before approved deployment. The existing active flow is unchanged in this preparation.
+
+Added stopped native helpers for: (1) backfilling only a selected case's version receipt after an exact original-email lookup, configured sender/subject checks and original/stored byte equality; (2) one-time initialization of the originally approved canonical five-DI/five-GPT ledger, never overwriting an existing authorization; and (3) read-only Workflow 2 preflight that brackets a PDF read with version/identity/size checks and verifies the canonical ledger. Preflight makes no reservation, AI call, invoice-status change or email move. The backfill preserves other RawJson keys and conditionally updates only that receipt; missing/ambiguous original messages block without broadening the query.
+
+All 147 offline Python tests passed. Real proof bindings matched during local preparation. Read-only PAC inventory showed the existing four operational connections but no Document Intelligence or Azure OpenAI connection. Native AI transport remains an integration gap; this is not a confirmed licensing denial. Historical CLI experiments remain valid evidence of their own Azure calls, not native cloud-flow integration.
+
+No cloud mutation, live budget initialization, call reservation, inference or archival occurred in this increment. Next approval boundary is the versioned intake update plus three manual helpers and one-time original-budget initialization; it excludes AI connection creation, inference activation and archival. Native execution of the new source/preflight definitions remains unproven.
 
 ## Native conditional budget update passed
 

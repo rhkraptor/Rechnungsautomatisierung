@@ -18,6 +18,8 @@ from build_intake_flow import create_intake_storage_flow, create_intake_archive_
 from build_execution_control import create_control_setup_flow, create_versioned_intake_flow, create_budget_diagnostic_flow
 from build_execution_control import create_readiness_flow
 from build_execution_control import create_budget_proof_flow
+from build_workflow2 import create_budget_initialize_flow, create_source_preflight_flow
+from build_workflow2 import create_source_backfill_flow
 from deploy_intake_diagnostic import prepare,RIGHTS,NAME
 from deploy_register_setup import prepare_setup
 from extract_invoice import Blocked
@@ -34,6 +36,123 @@ def config():
 
 
 class IntakeStorageTests(unittest.TestCase):
+    def test_source_backfill_checks_exact_mail_bytes_and_only_patches_receipt(self):
+        flow=create_source_backfill_flow()['properties'];found={}
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableSourceReceipt']['defaultValue'])
+        def walk(actions,depth=1):
+            for name,item in actions.items():
+                found[name]=item
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                if item['type']=='OpenApiConnection':
+                    self.assertNotIn(item['inputs']['host']['operationId'],('CreateFile','MoveV2','PostItem'))
+                    self.assertEqual(item['inputs']['retryPolicy'],{'type':'none'})
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        walk(flow['definition']['actions'])
+        self.assertIn('internetMessageId eq',found['Find_original_message']['inputs']['parameters']['Uri'])
+        self.assertIn("parameters('TestSender')",found['Original_message_verified']['expression'])
+        self.assertIn('Get_original_attachment',found['Original_and_source_verified']['expression'])
+        payload=found['Save_receipt']['inputs']['parameters']
+        self.assertEqual(payload['parameters/headers']['X-HTTP-Method'],'MERGE')
+        self.assertIn('Read_case',payload['parameters/headers']['IF-MATCH'])
+        self.assertIn("'RawJson'",payload['parameters/body'])
+        self.assertNotIn('SourceState',payload['parameters/body'])
+        self.assertIn('Receipt_verified',found)
+
+    def test_native_proof_requires_successful_receipts_stale_rejection_and_exact_bindings(self):
+        self.config['execution_proof']={}
+        for purpose,names in (
+                ('readiness',['Read_archive_folder','Metadata_verified','Readiness_receipt']),
+                ('budget-proof',['Control_verified','Reservation_verified','Stale_write_rejected',
+                                 'Durable_reservation_intact','Budget_proof_receipt'])):
+            prefix='readiness' if purpose=='readiness' else 'budget'
+            actions=[{'name':n,'status':'Succeeded'} for n in names]
+            if purpose=='budget-proof':actions.append({'name':'Stale_write','status':'Failed','code':'PreconditionFailed'})
+            doc,_=execution_control.prepare_helper(self.config,purpose,enabled=True)
+            for kind,value in (('actions',{'runs':[{'status':'Succeeded','actions':actions}]}),
+                               ('definition',{'statecode':1,'clientdata':json.dumps(doc)})):
+                path=self.folder/(prefix+'-'+kind+'.json');path.write_text(json.dumps(value))
+                self.config['execution_proof'][prefix+'_'+kind]=path.relative_to(ROOT).as_posix()
+        execution_control.require_native_execution_proof(self.config)
+        with self.assertRaisesRegex(Blocked,'native_readiness_proof_binding_mismatch'):
+            execution_control.require_native_execution_proof(dict(self.config,source_site_url='https://example.sharepoint.com/personal/other'))
+        path=ROOT/self.config['execution_proof']['budget_actions']
+        data=json.loads(path.read_text());data['runs'][0]['actions'][-1]['code']='Other'
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(Blocked,'native_budget_proof_not_passed'):
+            execution_control.require_native_execution_proof(self.config)
+
+    def test_workflow2_candidates_require_original_ref_and_default_no_auth(self):
+        self.config['authorization_reference']='synthetic-original-budget'
+        path=self.folder/'workflow2.private.json';path.write_text(json.dumps(self.config))
+        for purpose in ('budget-initialize','source-preflight','source-backfill'):
+            with patch.object(sys,'argv',['test','--config',str(path),'--purpose',purpose]),patch.object(execution_control,'Dataverse') as client,redirect_stdout(StringIO()):
+                self.assertEqual(execution_control.main(),0)
+                client.assert_not_called()
+            if purpose!='source-backfill':
+                with self.assertRaisesRegex(Blocked,'original_authorization_reference_required'):
+                    execution_control.prepare_helper(dict(self.config,authorization_reference='diagnostic:other'),purpose)
+
+    def test_workflow2_preflight_brackets_source_and_never_reserves_or_calls_ai(self):
+        flow=create_source_preflight_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnablePreflight']['defaultValue'])
+        found={}
+        def walk(actions,depth=1):
+            for name,item in actions.items():
+                found[name]=item
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                if item['type']=='OpenApiConnection':
+                    self.assertIn(item['inputs']['host']['operationId'],('HttpRequest','GetItems','GetFileMetadata','GetFileContent'))
+                    self.assertEqual(item['inputs']['retryPolicy'],{'type':'none'})
+                    if item['inputs']['host']['operationId']=='HttpRequest':
+                        self.assertEqual(item['inputs']['parameters']['parameters/method'],'GET')
+                self.assertNotEqual(item['type'],'Http')
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        walk(flow['definition']['actions'])
+        self.assertEqual(found['Read_source_after']['runAfter'],{'Read_source_bytes':['Succeeded']})
+        self.assertIn('Read_source_before',found['Verified_source']['expression'])
+        self.assertIn('Read_source_after',found['Verified_source']['expression'])
+        self.assertIn('Read_source_bytes',found['Verified_source']['expression'])
+        self.assertEqual(found['Workflow2_preflight_receipt']['inputs']['reservations_created'],0)
+        self.assertFalse(found['Workflow2_preflight_receipt']['inputs']['extraction_completed'])
+
+    def test_canonical_initializer_cannot_reset_existing_or_raise_approved_limits(self):
+        flow=create_budget_initialize_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        params=flow['definition']['parameters']
+        self.assertFalse(params['EnableInitialization']['defaultValue'])
+        self.assertFalse(params['OriginalAuthorizationVerified']['defaultValue'])
+        found={}
+        def walk(actions):
+            for name,item in actions.items():
+                found[name]=item
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+        walk(flow['definition']['actions'])
+        self.assertEqual(found['Seed_document']['inputs']['limits'],{'di':5,'gpt':5})
+        self.assertEqual(found['Seed_document']['inputs']['attempts'],[])
+        self.assertNotIn('Create_canonical_budget',found['Create_once']['else']['actions'])
+        self.assertIn('Seed_verified',found)
+        self.assertNotIn('MERGE',json.dumps(flow))
+        self.assertNotIn('MoveV2',json.dumps(flow))
+
+    def test_versioned_intake_transition_accepts_only_known_storage_and_keeps_coowners(self):
+        client=self.client()
+        client.current['clientdata']=json.dumps(deployment.prepare_intake(self.config,enabled=True))
+        candidate=deployment.prepare_intake(self.config,enabled=True,source_version=True)
+        result=deployment.apply_existing(client,self.config,'/workflows(synthetic)',self.folder/'version-backup.json',
+                                         candidate,source_version=True)
+        self.assertEqual(result['workflow']['statecode'],1)
+        self.assertEqual(json.loads(result['workflow']['clientdata']),candidate)
+        self.assertEqual(result['shared_access'],client.access)
+        self.assertNotIn('MoveV2',json.dumps(candidate))
+        with self.assertRaisesRegex(Blocked,'unexpected_source_version_candidate'):
+            deployment.apply_existing(client,self.config,'/workflows(synthetic)',self.folder/'other.json',
+                                      {},source_version=True)
+
     def test_budget_proof_is_one_time_diagnostic_with_expected_412_and_no_live_seed(self):
         flow=create_budget_proof_flow()['properties']
         self.assertEqual(flow['state'],'Stopped')

@@ -51,10 +51,14 @@ def require_verified_targets(config):
         raise Blocked('register_proof_binding_mismatch')
 
 
-def prepare_intake(config, *, enabled=False):
+def prepare_intake(config, *, enabled=False, source_version=False):
     bindings=prepare(config,storage_probe=True)
     prepare(dict(config,source_site_url=config['register_site_url']))  # Trust checks.
-    flow=create_intake_storage_flow()['properties']['definition']
+    if source_version:
+        from build_execution_control import create_versioned_intake_flow
+        flow=create_versioned_intake_flow()['properties']['definition']
+    else:
+        flow=create_intake_storage_flow()['properties']['definition']
     params=flow['parameters']
     for key,value in {'SourceSiteUrl':config['source_site_url'],
                       'SourceFolderPath':config['source_folder_path'],
@@ -75,11 +79,16 @@ def prepare_intake(config, *, enabled=False):
             'schemaVersion':'1.0.0.0'}
 
 
-def apply_existing(client,config,path,backup_path,candidate):
+def apply_existing(client,config,path,backup_path,candidate,*,source_version=False):
     old=prepare(config,storage_probe=True)
     old['properties']['definition']['parameters']['EnableIntake']['defaultValue']=True
     current=client.call('GET',path+'?$select=name,statecode,clientdata')
-    if current['name']!=NAME or json.loads(current['clientdata']) not in (old,candidate):
+    accepted=(old,candidate)
+    if source_version:
+        if candidate!=prepare_intake(config,enabled=True,source_version=True):
+            raise Blocked('unexpected_source_version_candidate')
+        accepted=(prepare_intake(config,enabled=True),candidate)
+    if current['name']!=NAME or json.loads(current['clientdata']) not in accepted:
         raise Blocked('unexpected_intake_definition_inspect_before_update')
     access_path='/RetrieveSharedPrincipalsAndAccess(Target=@p1)?@p1='+quote(json.dumps({'@odata.id':path.lstrip('/')}),safe='')
     access=client.call('GET',access_path)
@@ -108,6 +117,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config',required=True,type=Path)
     parser.add_argument('--apply-approved',action='store_true')
+    parser.add_argument('--source-version',action='store_true',help='Separately approved native source-version receipt method; no inference or archival.')
     args=parser.parse_args()
     config_path=private_path(str(args.config))
     config=json.loads(config_path.read_text(encoding='utf-8-sig'))
@@ -115,18 +125,23 @@ def main():
     report={'status':'prepared_not_deployed','mail_moves':0,'inference_calls':0,'cloud_resources_created':0}
     client=None
     try:
-        candidate=prepare_intake(config,enabled=args.apply_approved)
-        write_json(folder/'intake-storage-clientdata.private.json',candidate)
+        candidate=prepare_intake(config,enabled=args.apply_approved,source_version=args.source_version)
+        prefix='intake-versioned' if args.source_version else 'intake-storage'
+        write_json(folder/(prefix+'-clientdata.private.json'),candidate)
         if args.apply_approved:
             require_verified_targets(config)
+            if args.source_version:
+                from deploy_execution_control import require_native_execution_proof
+                require_native_execution_proof(config)
             state=load_private(config['intake_state_file'])
             if state['environment_name']!=config['environment_name']:
                 raise Blocked('intake_environment_mismatch')
             identifier=str(uuid.UUID(state['workflowid']))
             client=Dataverse(config)
             actual=apply_existing(client,config,'/workflows('+identifier+')',
-                                  folder/'before-full-intake.private.json',candidate)
-            write_json(folder/'intake-storage-readback.private.json',actual)
+                                  folder/('before-versioned-intake.private.json' if args.source_version else 'before-full-intake.private.json'),
+                                  candidate,source_version=args.source_version)
+            write_json(folder/(prefix+'-readback.private.json'),actual)
             report.update(status='activated_readback_verified',coowner_grants_verified=len(config['testers']),
                           actual_intake_run_verified=False)
     except Blocked as error:
@@ -137,7 +152,7 @@ def main():
         report['checked_utc']=datetime.now(timezone.utc).isoformat()
         if client:report['events']=client.events
         write_json(folder/('intake-storage-attempt-'+uuid.uuid4().hex+'.private.json'),report)
-        write_json(folder/'intake-storage-report.private.json',report)
+        write_json(folder/(('intake-versioned' if args.source_version else 'intake-storage')+'-report.private.json'),report)
         print(json.dumps({k:v for k,v in report.items() if k!='events'}))
     return 0 if report['status']!='blocked' else 2
 
