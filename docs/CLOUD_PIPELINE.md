@@ -1,4 +1,22 @@
-# Workflow 1 implementation checkpoint — 2026-12-09
+# Current implementation checkpoint — 2026-12-13
+
+The active one-file storage-proof flow and both co-owner grants were refreshed read-only; PAC still selects the expected environment. Its earlier native save/readback passed. No cloud configuration was changed in this preparation.
+
+`scripts/build_register_setup.py` builds a stopped manual setup flow and typed REST/XML manifest for a new `INV-POC-Invoice-Register`. `verify_register_fields` checks a complete field snapshot for required/type/date/number/choice/uniqueness/index constraints without modifying anything. Expected PDF business fields remain nullable on ingestion; gross-only target fields and existing stage statuses are preserved. The register is separate from the historical test list, using its observed existing personal-site context. No new site is proposed.
+
+The setup uses the existing SharePoint connection's [HTTP request action](https://learn.microsoft.com/en-us/connectors/sharepointonline/#send-an-http-request-to-sharepoint) and [list REST operations](https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-lists-and-list-items-with-rest). Both enable/creation flags default false. A real 404 plus explicit creation flag is required to create; existing or partially created lists are read without automatic alteration. Read failure never becomes permission escalation or creation. Native tenant validation and semantic schema/access proof remain pending. A creation receipt explicitly does not certify the semantic schema.
+
+`scripts/deploy_register_setup.py` prepares locally by default. Its separately approved deploy stage uses Dataverse, checks organization/caller, persists the helper identity before creation and verifies the exact definition/state. It reuses existing connection references and changes no business flow or permissions. The installed PAC commands inspect flows/actions/runs; the supported execution step for this manual helper is **Run in the portal** after deployment. No unsupported flow-run endpoint is used.
+
+```powershell
+python -B scripts/build_register_setup.py
+# Use a private config based on the reviewed example, with the verified register_site_url.
+python -B scripts/deploy_register_setup.py --config private/register/config.private.json
+```
+
+The full-intake candidate now guards source operations behind a valid reserved case, records caught storage failures and separately checks `EnableArchival`/`ArchiveTargetVerified` (both false by default). Archival also requires successful iteration, complete saved counts and no errors. The archive target is not bound. All 112 Python tests passed. No helper/register was deployed; no AI budget was consumed/reset. Native digest persistence and shared inference reservation, independent Workflow 2, actual access/acceptance and complete pipeline proof remain open. Next seek only the concrete helper/register creation approval; do not activate full intake or archival under that approval.
+
+## December 9 implementation history
 
 **Approved follow-up deployed:** the same flow is now active in the one-file storage-proof form. `deploy_intake_diagnostic.py --stage update-storage-probe --apply-approved` verifies the known current definition and co-owner grants, backs them up, stops/updates/reactivates the flow, then reads back exact definition/state/grants. Four new transition tests bring the Python suite to 100. No deployment creates a file directly: one new controlled synthetic standard-PDF email is needed. Actual save/readback remains pending; archival, register updates, deletion and inference are absent. No new site, folder or flow was created. Do not treat this approval as full-intake or inference activation.
 

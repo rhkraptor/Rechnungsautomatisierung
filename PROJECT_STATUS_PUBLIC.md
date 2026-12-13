@@ -1,6 +1,20 @@
 # Public project status
 
-Report version: 1.6.7
+Report version: 1.7.0
+
+Updated: 2026-12-13
+
+## Current implementation checkpoint
+
+Read-only CLI refresh confirms the existing storage-proof flow is active, both co-owner grants remain present and PAC selects the expected university default environment. The previously verified single-PDF save/readback remains component evidence, not completed POC acceptance.
+
+Register setup is now reproducibly prepared: a stopped manual helper, typed field XML/REST requests, complete-snapshot schema validator and an explicit-approval Dataverse deployment utility. The proposed `INV-POC-Invoice-Register` is separate from the historical test list, on the same existing personal-site context observed in that test flow. Creation is allowed only after a 404 and explicit creation gate; existing lists are read without automatic alteration. The setup creates no sites or folders and changes no permissions or business flows. A manual portal run remains necessary after approved deployment; tenant schema/rights are not yet proven.
+
+The full-intake candidate now requires a valid reserved case before file access, records caught storage failures on an existing case, and separately gates email archival. Both archival flags default false. It remains stopped locally; the active storage-proof definition was not changed. The full Python suite passes 112 tests. No cloud configuration, register creation, email moves or inference calls occurred in this increment. Shared native budget enforcement, source digest persistence, register/access proof, archive target and Workflow 2 remain gaps. The POC is not production approved.
+
+The next specific approval is limited to deploying the register-setup helper and creating the new register/fields in the existing authorized context. It does not activate full intake, archival, inference, new sites or new Azure resources. Detailed bindings and evidence remain private.
+
+## Earlier checkpoints — historical evidence and superseded plans
 
 ## Native PDF storage proof passed
 

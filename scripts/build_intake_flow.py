@@ -1,7 +1,7 @@
 """Build the current stopped Workflow 1 and gross-only register schema offline.
 
-Uses documented Outlook/SharePoint connector operations. SharePoint is a proposed
-binding to an existing shared OneDrive site's library, NOT a proven connection.
+Uses documented Outlook/SharePoint connector operations. One synthetic PDF
+save/readback passed; full intake/register/archive remain unverified.
 No deployment, permission grant, file creation in cloud, email or inference occurs.
 """
 from copy import deepcopy
@@ -96,6 +96,8 @@ def create_intake_flow():
                   'DiagnosticOnly': {'type': 'Bool', 'defaultValue': True},
                   'StorageReadWriteVerified': {'type': 'Bool', 'defaultValue': False},
                   'CaseLedgerVerified': {'type': 'Bool', 'defaultValue': False},
+                  'EnableArchival': {'type': 'Bool', 'defaultValue': False},
+                  'ArchiveTargetVerified': {'type': 'Bool', 'defaultValue': False},
                   'EnableFaultSimulation': {'type': 'Bool', 'defaultValue': False},
                   'FaultTestSubject': {'type': 'String', 'defaultValue': '[POC-RECHNUNG] TC-15'},
                   'FaultAttachmentName': {'type': 'String', 'defaultValue': '<test-only-attachment>'}}
@@ -146,10 +148,16 @@ def create_intake_flow():
             'Receipt_identity': condition("@and(greater(variables('CurrentRow'),0),not(empty(body('File_metadata')?['Id'])))", {
                 'Save_source_receipt': register('PatchItem', {'id': "@variables('CurrentRow')",
                     'item/SourceFileId': "@body('File_metadata')?['Id']", 'item/SourcePath': path,
-                    'item/SourceState/Value': 'Stored'}),
+                    'item/SourceState/Value': 'Stored', 'item/ErrorReason': ''}),
                 'Count_saved': action('IncrementVariable', {'name': 'Saved', 'value': 1}, 'Save_source_receipt')}, {
                 'Missing_file_identity': error('source_metadata_missing')}, 'File_metadata')}, {
             'Readback_mismatch': error('source_readback_mismatch')}, 'Read_back')}
+    # Never form a source path or write bytes before the case identity is valid.
+    file_steps = {name:value for name,value in save_steps.items() if name != 'Choose_case'}
+    file_steps['Probe_file']['runAfter'] = {}
+    save_steps = {'Choose_case':choose, 'Reserved_case_verified':condition(
+        "@and(greater(variables('CurrentRow'),0),not(empty(variables('CurrentCase'))))",
+        file_steps, {'Case_identity_missing':error('case_identity_missing')}, 'Choose_case')}
     process = {
         'Get_attachment': connector('shared_office365', 'GetAttachment_V2', {
             'messageId': "@triggerBody()?['id']", 'attachmentId': '@'+att}),
@@ -164,6 +172,10 @@ def create_intake_flow():
         'Try_save': {'type': 'Scope', 'actions': process, 'runAfter': {}},
         'Catch_save': error('storage_operation_failed', after='Try_save')})
     real_or_fault['else']['actions']['Catch_save']['runAfter']['Try_save'] = ['Failed', 'TimedOut']
+    real_or_fault['else']['actions']['Persist_storage_failure'] = condition(
+        "@greater(variables('CurrentRow'),0)", {
+            'Record_storage_failure':register('PatchItem', {'id':"@variables('CurrentRow')",
+                'item/ErrorReason':'storage_operation_failed'})}, after='Catch_save')
     valid_pdf = condition("@and(endsWith(toLower(coalesce(items('Each_attachment')?['name'],'')),'.pdf'),equals(coalesce(items('Each_attachment')?['isInline'],false),false),not(empty(items('Each_attachment')?['id'])),lessOrEquals(length(items('Each_attachment')?['id']),255))", {
         'Fault_or_save': real_or_fault}, {'Disallowed': error('disallowed_attachment', 'format')}, 'Reset_case')
     loop = {'type': 'Foreach', 'foreach': "@coalesce(triggerBody()?['attachments'],json('[]'))",
@@ -172,15 +184,19 @@ def create_intake_flow():
                         'Reset_case': set_var('CurrentCase', '', 'Reset_row'), 'PDF_or_error': valid_pdf}}
     full = {
         'Each_attachment': loop,
-        'Archive_gate': condition("@and(greater(variables('Saved'),0),equals(length(variables('Errors')),0),equals(variables('Saved'),length(coalesce(triggerBody()?['attachments'],json('[]')))))", {
-            'Move_email': connector('shared_office365', 'MoveV2', {
+        'Archive_gate': condition("@and(equals(actions('Each_attachment')?['status'],'Succeeded'),greater(variables('Saved'),0),equals(length(variables('Errors')),0),equals(variables('Saved'),length(coalesce(triggerBody()?['attachments'],json('[]')))))", {
+            'Archival_authorized': condition("@and(parameters('EnableArchival'),parameters('ArchiveTargetVerified'),not(empty(parameters('ArchiveFolderId'))),not(equals(parameters('ArchiveFolderId'),'<configure-privately>')))", {
+                'Move_email': connector('shared_office365', 'MoveV2', {
                 'messageId': "@triggerBody()?['id']", 'folderPath': "@parameters('ArchiveFolderId')"}),
-            'Archive_failure': error('archive_operation_failed', 'archive', 'Move_email')}, {
+                'Archive_failure': error('archive_operation_failed', 'archive', 'Move_email')}, {
+                'Archive_disabled': action('Compose', {'stage': 'intake_saved',
+                    'outcome': 'saved_verified_email_retained', 'archive_enabled': False,
+                    'inference_calls': 0})})}, {
             'Keep_message': action('Compose', {'status': 'E-Mail nicht archivieren',
                 'saved': "@variables('Saved')", 'failures': "@variables('Errors')",
                 'empty_status': "@if(empty(triggerBody()?['attachments']),'Kein Anhang vorhanden','')"})},
             'Each_attachment', ['Succeeded', 'Failed', 'TimedOut'])}
-    full['Archive_gate']['actions']['Archive_failure']['runAfter']['Move_email'] = ['Failed', 'TimedOut']
+    full['Archive_gate']['actions']['Archival_authorized']['actions']['Archive_failure']['runAfter']['Move_email'] = ['Failed', 'TimedOut']
     gate = condition("@and(parameters('StorageReadWriteVerified'),parameters('CaseLedgerVerified'),not(empty("+msg+")),lessOrEquals(length(coalesce("+msg+",'')),255))", full, {
         'Configuration_blocked': action('Compose', 'No writes: target/ledger or transport identity not verified.')})
     mode = condition("@parameters('DiagnosticOnly')", {
