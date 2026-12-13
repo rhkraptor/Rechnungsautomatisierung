@@ -6,10 +6,75 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
+import hashlib
+from threading import Lock, Barrier
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from inference_budget import BudgetBlocked, create_ledger, reserve_attempt, reserve_verified_source
+from inference_budget import shared_budget_document, reserve_shared_source
+
+
+class SharedBudgetTests(unittest.TestCase):
+    """CAS adapter simulation; does not establish a deployed cloud guarantee."""
+    def setUp(self):
+        class Store:
+            def __init__(self):
+                self.version=0;self.document=shared_budget_document('synthetic');self.lock=Lock()
+            def read(self):
+                with self.lock:return self.version,deepcopy(self.document)
+            def compare_exchange(self,version,document):
+                with self.lock:
+                    if version!=self.version:return False
+                    self.document=deepcopy(document);self.version+=1;return True
+        self.store=Store()
+        self.content=b'%PDF-synthetic'
+    def reserve(self,identifier='one',service='di',**kwargs):
+        case={'RecordId':identifier,'SourceState':'Stored','SourceFileId':'file',
+              'SourceSHA256':hashlib.sha256(self.content).hexdigest()}
+        return reserve_shared_source(self.store,'synthetic',case,'file',self.content,service,**kwargs)
+    def test_service_caps_and_replay_survive_clients(self):
+        for i in range(5):
+            self.reserve(str(i));self.reserve(str(i),'gpt',completion_tokens=1024)
+        with self.assertRaisesRegex(BudgetBlocked,'case_service_attempt_consumed'):self.reserve('0')
+        with self.assertRaisesRegex(BudgetBlocked,'service_attempt_budget_exhausted'):self.reserve('six')
+        self.assertEqual(len(self.store.document['attempts']),10)
+    def test_competing_workers_cannot_both_claim_same_version(self):
+        original=self.store.read;barrier=Barrier(2)
+        def read():
+            snapshot=original();barrier.wait(timeout=5);return snapshot
+        self.store.read=read
+        def claim(i):
+            try:return self.reserve(str(i))['reserved']
+            except BudgetBlocked:return False
+        with ThreadPoolExecutor(max_workers=2) as pool:self.assertEqual(sum(pool.map(claim,range(2))),1)
+        self.assertEqual(len(self.store.document['attempts']),1)
+    def test_commit_then_timeout_consumes_attempt_without_retry(self):
+        original=self.store.compare_exchange
+        def uncertain(version,document):
+            original(version,document);raise TimeoutError('synthetic private service detail')
+        self.store.compare_exchange=uncertain
+        with self.assertRaisesRegex(BudgetBlocked,'shared_reservation_uncertain_inspect_before_retry'):self.reserve()
+        self.assertEqual(len(self.store.document['attempts']),1)
+        with self.assertRaisesRegex(BudgetBlocked,'case_service_attempt_consumed'):self.reserve()
+    def test_missing_source_and_invalid_caps_never_touch_store(self):
+        self.store.read=lambda: self.fail('store must not be accessed')
+        for cap in (None,True,0,1025):
+            with self.assertRaisesRegex(BudgetBlocked,'completion_token_cap_invalid'):
+                self.reserve(service='gpt',completion_tokens=cap)
+        with self.assertRaisesRegex(BudgetBlocked,'source_receipt_pending'):
+            reserve_shared_source(self.store,'synthetic',{},'file',self.content,'di')
+    def test_corrupt_or_other_authorization_never_reinitialized(self):
+        for field,value in (('authorization','other'),('limits',{'di':50,'gpt':5}),('attempts',None)):
+            self.store.document=shared_budget_document('synthetic');self.store.document[field]=value
+            before=deepcopy(self.store.document)
+            with self.assertRaises(BudgetBlocked):self.reserve()
+            self.assertEqual(self.store.document,before)
+            self.assertEqual(self.store.version,0)
+    def test_non_boolean_acknowledgment_never_authorizes_call(self):
+        self.store.compare_exchange=lambda *_:1
+        with self.assertRaisesRegex(BudgetBlocked,'shared_reservation_uncertain'):self.reserve()
 
 
 class BudgetTests(unittest.TestCase):

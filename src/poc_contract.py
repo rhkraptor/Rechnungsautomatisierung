@@ -55,6 +55,32 @@ def source_readiness(case, file_id, content, *, completed_sources=()):
             'source_sha256': digest, 'replay_key': replay_key}
 
 
+def prepare_source_digest(case, file_id, original_bytes, stored_bytes):
+    """Prepare a narrow digest update only after original/storage byte equality.
+
+    Caller must bind both reads to the same transport attachment and source file,
+    obtain an authoritative versioned case, then persist with compare-and-swap
+    and read back. This function neither writes nor certifies those cloud reads.
+    Hashing a file alone cannot prove it matches the original attachment.
+    """
+    if not isinstance(case, dict):
+        raise ValueError('invalid_case_container')
+    if (not isinstance(original_bytes, bytes) or not original_bytes
+            or not isinstance(stored_bytes, bytes) or original_bytes != stored_bytes):
+        raise ValueError('source_readback_mismatch')
+    digest = hashlib.sha256(stored_bytes).hexdigest()
+    existing = case.get('SourceSHA256')
+    if existing not in (None, '', digest):
+        raise ValueError('existing_source_digest_conflict')
+    candidate = dict(case, SourceSHA256=digest)
+    ready = source_readiness(candidate, file_id, stored_bytes)
+    if not ready['ready']:
+        raise ValueError(ready['reason'])
+    return {'RecordId': case['RecordId'], 'SourceFileId': file_id,
+            'patch': {'SourceSHA256': digest}, 'cloud_writes': 0,
+            'requires_versioned_write_and_readback': True}
+
+
 def duplicate_key(supplier, invoice_number):
     """DUP-01: NFC/casefold; ignore whitespace, dash punctuation and periods.
 

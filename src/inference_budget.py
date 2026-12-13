@@ -1,20 +1,107 @@
-"""Local SQLite attempt ledger; no cloud calls or implicit budget creation.
+"""Local SQLite ledger and shared CAS reservation contract; no cloud calls.
 
 One canonical ledger per authorization is required. This local adapter does not
 coordinate cloud flows, copied databases, separate devices or network shares.
 Reservations count as consumed even if a process crashes before making a call.
 No reset, release, retry or limit-increase operation is provided.
+The shared contract requires a separately verified durable adapter; it is not
+itself a deployed Power Automate budget guard.
 """
 from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
+from copy import deepcopy
 import sqlite3
+import uuid
 
 from poc_contract import source_readiness
 
 
 class BudgetBlocked(Exception):
     """Predefined reason only; do not attach request content or credentials."""
+
+
+def shared_budget_document(authorization):
+    """Prepare only. Persist once in a separately authorized canonical store.
+
+    Never call this when loading a missing/corrupt ledger: that would reset the
+    budget. A shared adapter must offer atomic compare-and-swap and never retry
+    an uncertain write. No cloud adapter or automatic initialization is implied.
+    """
+    if not isinstance(authorization, str) or not authorization.strip():
+        raise ValueError('authorization_reference_required')
+    return {'version': 1, 'authorization': authorization,
+            'limits': {'di': 5, 'gpt': 5}, 'attempts': []}
+
+
+def reserve_shared_source(store, authorization, case, file_id, content, service,
+                          *, completion_tokens=None, completed_sources=()):
+    """Source check then one atomic shared reservation; does not call inference.
+
+    store.read() -> (opaque_version, document); store.compare_exchange(version,
+    document) -> True only on durable success, False on a definite conflict.
+    Any exception/uncertain result blocks inference, with no automatic retry.
+    The deployed caller must use one canonical store and disable API retries.
+    A copied document or an ordinary read/write adapter is not a shared guard.
+    """
+    ready = source_readiness(case, file_id, content, completed_sources=completed_sources)
+    if not ready['ready']:
+        raise BudgetBlocked(ready['reason'])
+    if service not in ('di', 'gpt'):
+        raise ValueError('unsupported_service')
+    if service == 'gpt':
+        if type(completion_tokens) is not int or not 1 <= completion_tokens <= 1024:
+            raise BudgetBlocked('completion_token_cap_invalid')
+    elif completion_tokens is not None:
+        raise ValueError('di_completion_tokens_not_applicable')
+    try:
+        version, document = store.read()
+        document = deepcopy(document)
+    except Exception:
+        raise BudgetBlocked('shared_ledger_unavailable') from None
+    if (version is None or not isinstance(document, dict)
+            or type(document.get('version')) is not int or document['version'] != 1
+            or document.get('limits') != {'di': 5, 'gpt': 5}
+            or not isinstance(document.get('attempts'), list)):
+        raise BudgetBlocked('shared_ledger_invalid')
+    if not isinstance(authorization, str) or not authorization.strip() or document.get('authorization') != authorization:
+        raise BudgetBlocked('authorization_mismatch')
+    attempts = document['attempts']
+    keys = set()
+    for attempt in attempts:
+        if (not isinstance(attempt, dict) or attempt.get('service') not in ('di', 'gpt')
+                or not isinstance(attempt.get('case_id'), str) or not attempt['case_id'].strip()
+                or not isinstance(attempt.get('reservation_id'), str) or not attempt['reservation_id']
+                or (attempt['service'] == 'gpt' and (type(attempt.get('completion_tokens')) is not int
+                    or not 1 <= attempt['completion_tokens'] <= 1024))
+                or (attempt['service'] == 'di' and attempt.get('completion_tokens') is not None)):
+            raise BudgetBlocked('shared_ledger_invalid')
+        key = (attempt['case_id'], attempt['service'])
+        if key in keys:
+            raise BudgetBlocked('shared_ledger_invalid')
+        keys.add(key)
+    counts = {s: sum(a['service'] == s for a in attempts) for s in ('di', 'gpt')}
+    if any(n > 5 for n in counts.values()):
+        raise BudgetBlocked('shared_ledger_invalid')
+    if (case['RecordId'], service) in keys:
+        raise BudgetBlocked('case_service_attempt_consumed')
+    if counts[service] >= 5:
+        raise BudgetBlocked('service_attempt_budget_exhausted')
+    reservation = {'case_id': case['RecordId'], 'service': service,
+                   'source_sha256': ready['source_sha256'], 'source_file_id': file_id,
+                   'completion_tokens': completion_tokens, 'reservation_id': str(uuid.uuid4()),
+                   'reserved_utc': datetime.now(timezone.utc).isoformat()}
+    attempts.append(reservation)
+    try:
+        committed = store.compare_exchange(version, document)
+    except Exception:
+        raise BudgetBlocked('shared_reservation_uncertain_inspect_before_retry') from None
+    if committed is False:
+        raise BudgetBlocked('shared_reservation_conflict_no_retry')
+    if committed is not True:
+        raise BudgetBlocked('shared_reservation_uncertain_inspect_before_retry')
+    return {**reservation, 'reserved': True, 'attempt_number': counts[service] + 1,
+            'inference_calls': 0}
 
 
 def reserve_verified_source(path, authorization, case, file_id, content, service,

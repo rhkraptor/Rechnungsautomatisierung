@@ -19,6 +19,22 @@ def workspace_temp():
 
 
 class ContractTests(unittest.TestCase):
+    def test_digest_preparation_requires_original_readback_and_preserves_receipt(self):
+        content=b'%PDF-synthetic'
+        case={'RecordId':'case-a','SourceState':'Stored','SourceFileId':'file-a'}
+        before=deepcopy(case)
+        receipt=contract.prepare_source_digest(case,'file-a',content,content)
+        self.assertEqual(set(receipt['patch']),{'SourceSHA256'})
+        self.assertTrue(receipt['requires_versioned_write_and_readback'])
+        self.assertEqual(case,before)
+        for original,stored in ((b'',b''),(content,b'changed'),(None,content)):
+            with self.assertRaisesRegex(ValueError,'source_readback_mismatch'):
+                contract.prepare_source_digest(case,'file-a',original,stored)
+        with self.assertRaisesRegex(ValueError,'source_identity_mismatch'):
+            contract.prepare_source_digest(case,'other',content,content)
+        with self.assertRaisesRegex(ValueError,'existing_source_digest_conflict'):
+            contract.prepare_source_digest(dict(case,SourceSHA256='0'*64),'file-a',content,content)
+
     def test_source_event_waits_for_stored_receipt(self):
         for state in (None, 'Pending', 'unknown'):
             result = contract.source_readiness({'SourceState': state}, 'file-a', b'%PDF-test')
