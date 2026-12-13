@@ -59,6 +59,10 @@ class IntakeStorageTests(unittest.TestCase):
         self.assertIn("'RawJson'",payload['parameters/body'])
         self.assertNotIn('SourceState',payload['parameters/body'])
         self.assertIn('Receipt_verified',found)
+        self.assertIn('Check_original_bytes_failed',found)
+        self.assertIn('Check_before_identity_failed',found)
+        self.assertEqual(found['Check_original_bytes_failed']['inputs'],False)
+        self.assertEqual(found['Original_and_source_verified']['runAfter'],{'Source_checks':['Succeeded']})
 
     def test_native_proof_requires_successful_receipts_stale_rejection_and_exact_bindings(self):
         self.config['execution_proof']={}

@@ -1,6 +1,14 @@
 # Public project status
 
-Report version: 1.11.1
+Report version: 1.11.2
+
+## Canonical budget initialized; source backfill remains blocked
+
+Native initializer creation/readback and Initialization_receipt passed. Its later run correctly retained the existing authorization without resetting it. The original five-DI/five-GPT budget is initialized and remains unconsumed by this pipeline.
+
+Source backfill found and verified the exact original message/attachment, but the original/source verification condition rejected the write. Save_receipt and Source_backfill_receipt were skipped. Preflight consequently executed Receipt_pending and did not verify source/ledger readiness. Overall green run status is not a passed backfill/preflight. The exact failed predicate is not yet identified. Pass/fail-only diagnostics were added to the same approved helper and exact deployment readback passed; the original write gate is unchanged. Rerun only the source helper on the selected case, then inspect the named checks before retrying preflight. Do not initialize the budget again.
+
+The tester identifies the historical PDF pretest as IT-01 to distinguish it from the formal DOCX negative scenario labelled TC-11. The original technical subject/run identifiers remain unchanged. Preserve existing pretest entries/evidence; no deletion was performed. Agreed duplicate policy considers completed original cases, and native duplicate processing is not yet integrated. Private authentic definition snapshots, including the tested IT-01 version and separately sanitized appendix copies, were prepared; these are not a native import/solution package. Full POC and source-method acceptance remain open. All 147 offline tests passed after the diagnostic change.
 
 ## Approved source and preflight phase deployed
 

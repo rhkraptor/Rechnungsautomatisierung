@@ -171,6 +171,30 @@ def create_source_backfill_flow():
         'Read_source_after':file('GetFileMetadata','Read_source_bytes'),
         'Original_and_source_verified':condition("@and(not(empty(body('Get_original_attachment')?['contentBytes'])),equals(body('Get_original_attachment')?['isInline'],false),endsWith(toLower(body('Get_original_attachment')?['name']),'.pdf'),equals(body('Read_source_bytes')?['$content'],body('Get_original_attachment')?['contentBytes']),equals(body('Read_source_before')?['Id'],body('Read_case')?['SourceFileId']),equals(body('Read_source_after')?['Id'],body('Read_case')?['SourceFileId']),not(empty(body('Read_source_before')?['ETag'])),not(equals(body('Read_source_before')?['ETag'],'*')),equals(body('Read_source_before')?['ETag'],body('Read_source_after')?['ETag']),greater(body('Get_original_attachment')?['size'],0),lessOrEquals(body('Get_original_attachment')?['size'],20000000),equals(body('Read_source_before')?['Size'],body('Get_original_attachment')?['size']),equals(body('Read_source_after')?['Size'],body('Get_original_attachment')?['size']),not(empty("+etag+")),not(equals("+etag+",'*')))",write,{
             'Original_or_source_changed':action('Compose',{'outcome':'original_or_source_unverified','inference_calls':0})},'Read_source_after')}
+    # Expose only pass/fail action names, never attachment bytes or metadata
+    # values. These checks do not relax or replace the original write gate.
+    checks={
+        'attachment_bytes':"not(empty(body('Get_original_attachment')?['contentBytes']))",
+        'not_inline':"equals(body('Get_original_attachment')?['isInline'],false)",
+        'pdf_name':"endsWith(toLower(body('Get_original_attachment')?['name']),'.pdf')",
+        'original_bytes':"equals(body('Read_source_bytes')?['$content'],body('Get_original_attachment')?['contentBytes'])",
+        'before_identity':"equals(body('Read_source_before')?['Id'],body('Read_case')?['SourceFileId'])",
+        'after_identity':"equals(body('Read_source_after')?['Id'],body('Read_case')?['SourceFileId'])",
+        'version_present':"not(empty(body('Read_source_before')?['ETag']))",
+        'version_specific':"not(equals(body('Read_source_before')?['ETag'],'*'))",
+        'version_stable':"equals(body('Read_source_before')?['ETag'],body('Read_source_after')?['ETag'])",
+        'size_positive':"greater(body('Get_original_attachment')?['size'],0)",
+        'size_limit':"lessOrEquals(body('Get_original_attachment')?['size'],20000000)",
+        'before_size':"equals(body('Read_source_before')?['Size'],body('Get_original_attachment')?['size'])",
+        'after_size':"equals(body('Read_source_after')?['Size'],body('Get_original_attachment')?['size'])",
+        'case_version_present':'not(empty('+etag+'))',
+        'case_version_specific':'not(equals('+etag+",'*'))"}
+    assert original['Original_and_source_verified']['expression']=='@and('+','.join(checks.values())+')'
+    diagnostic={name:condition('@'+expr,{
+        'Check_'+name+'_passed':action('Compose',True)},{
+        'Check_'+name+'_failed':action('Compose',False)}) for name,expr in checks.items()}
+    original['Source_checks']={'type':'Scope','actions':diagnostic,'runAfter':{'Read_source_after':['Succeeded']}}
+    original['Original_and_source_verified']['runAfter']={'Source_checks':['Succeeded']}
     uri="@concat('https://graph.microsoft.com/v1.0/me/messages?$select=id,internetMessageId,from,subject&$top=2&$filter=',uriComponent(concat('internetMessageId eq ',decodeUriComponent('%27'),replace(body('Read_case')?['TransportMessageId'],decodeUriComponent('%27'),concat(decodeUriComponent('%27'),decodeUriComponent('%27'))),decodeUriComponent('%27'))))"
     lookup={'Find_original_message':connector('shared_office365','HttpRequest',{'Uri':uri,'Method':'GET','ContentType':'application/json'}),
         'Unique_original_message':condition("@equals(length(body('Find_original_message')?['value']),1)",{
