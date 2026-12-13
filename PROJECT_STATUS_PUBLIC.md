@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.7.4
+Report version: 1.7.5
+
+## Native register write/readback passed
+
+The operator ran the approved diagnostic. Target-list identity, synthetic row creation, numeric-ID Get item, REST readback, value comparison and success receipt all succeeded; mismatch/disabled/wrong-target branches were skipped. This proves one labelled synthetic register row was written and read back with matching tested values. It is operator-side evidence, not full semantic-schema or tester-access certification. The diagnostic row is not a source invoice and remains Pending. No invoice file, schema/permission, email or AI operations occurred in this run. Keep the row as test evidence. Full intake binding, tester access, archival and Workflow 2 remain separate gaps.
 
 ## Approved register-check helper deployed
 
