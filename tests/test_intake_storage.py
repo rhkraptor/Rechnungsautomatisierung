@@ -45,16 +45,17 @@ class IntakeStorageTests(unittest.TestCase):
                          '[POC-RECHNUNG] TC-11 INTAKE')
         self.assertNotIn('ArchiveFolderId',flow['definition']['parameters'])
         found={}
-        def walk(actions):
+        def walk(actions,depth=1):
             for name,item in actions.items():
                 found[name]=item
+                self.assertLessEqual(depth,8,name)
                 self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
                 self.assertNotEqual(item['type'],'Http')
                 if item['type']=='OpenApiConnection':
                     self.assertNotIn(item['inputs']['host']['operationId'],('MoveV2','DeleteFile'))
                     self.assertEqual(item['inputs']['retryPolicy'],{'type':'none'})
                     self.assertIn('secureData',item['runtimeConfiguration'])
-                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
         walk(flow['definition']['actions'])
         self.assertIn('Intake_register_identity',found)
         self.assertEqual(found['Read_saved_receipt']['runAfter'],{'Save_source_receipt':['Succeeded']})

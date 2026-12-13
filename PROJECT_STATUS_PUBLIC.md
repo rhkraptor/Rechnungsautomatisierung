@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.8.0
+Report version: 1.8.1
+
+## Intake-only deployment verified — 13 December 2026
+
+The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition/state readback and both existing co-owner grants passed. Tenant validation initially rejected excessive action nesting, then an Update item requirement for Title. Sequential guarded phases and version-checked partial SharePoint updates corrected both; the final deployment was accepted. All 123 offline tests passed.
+
+This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
 ## First full-intake slice prepared
 

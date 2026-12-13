@@ -1,3 +1,9 @@
+## Intake-only deployment verified — 13 December 2026
+
+The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition/state readback and both existing co-owner grants passed. Tenant validation initially rejected excessive action nesting, then an Update item requirement for Title. Sequential guarded phases and version-checked partial SharePoint updates corrected both; the final deployment was accepted. All 123 offline tests passed.
+
+This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
+
 # Current continuation checkpoint — 2026-12-13
 
 Operator reports List Can edit items granted to both testers; explicitly waived waiting for their individual confirmation. Record this as owner-reported, not independently tested; it does not block continuation. Prepared create_intake_storage_flow and deploy_intake_storage.py, stopped/disabled by default. Exact initial subject prefix `[POC-RECHNUNG] TC-11 INTAKE` avoids the earlier diagnostic subjects. It verifies list identity, reserves/reuses a case, saves eligible PDF sources, verifies bytes and reads back SourceState/file/path/case fields before counting success. It contains NO MoveV2 or inference actions, not merely false flags. Mixed/invalid/partial failures retain mail. Identifiers over 255 characters stop explicitly; no truncation. Source SHA remains unpopulated, so do not claim readiness for DI/GPT.

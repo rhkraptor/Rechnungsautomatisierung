@@ -277,20 +277,82 @@ def create_diagnostic_flow():
 
 
 def create_intake_storage_flow():
-    """Stopped first full-intake slice: no latent mail moves or inference calls."""
+    """Stopped intake-only slice, flattened to the native eight-level limit."""
     flow=create_intake_flow()
     definition=flow['properties']['definition']
+    indexed={}
+    def collect(actions):
+        for name,item in actions.items():
+            indexed[name]=item
+            collect(item.get('actions',{}));collect(item.get('else',{}).get('actions',{}))
+    collect(definition['actions'])
+    def copy_action(name,after=None):
+        item=deepcopy(indexed[name])
+        item['runAfter']={after:['Succeeded']} if after else {}
+        return item
     params=definition['parameters']
     params['DiagnosticOnly']['defaultValue']=False
     prefix='[POC-RECHNUNG] TC-11 INTAKE'
     definition['triggers']['Synthetic_inbox']['inputs']['parameters']['subjectFilter']=prefix
-    definition['actions']['Enabled']['expression']="@and(parameters('EnableIntake'),startsWith(coalesce(triggerBody()?['subject'],''),'"+prefix+"'),equals(triggerBody()?['from'],parameters('TestSender')))"
     for name in ('EnableArchival','ArchiveTargetVerified','ArchiveFolderId'):
         del params[name]
-    mode=definition['actions']['Enabled']['actions']['Diagnostic_or_intake']
-    gate=mode['else']['actions']['Verified_intake']
-    full=gate['actions']
-    del full['Archive_gate']
+    size=copy_action('Attachment_size','Get_attachment')
+    size['actions']={'Bytes_ready':set_var('BytesReady',True)}
+    unique=copy_action('Unique_case','Find_case')
+    unique['actions']={'Choose_case':copy_action('Choose_case')}
+    verify_bytes=copy_action('Verify_bytes','Read_back')
+    verify_bytes['actions']={'Source_ready':set_var('SourceReady',True)}
+    receipt=copy_action('Receipt_identity','File_metadata')
+    receipt['expression']="@and(greater(variables('CurrentRow'),0),not(empty(body('File_metadata')?['Id'])),lessOrEquals(length(coalesce(body('File_metadata')?['Id'],'')),255))"
+    row_uri="_api/web/lists(guid'@{parameters('RegisterId')}')/items(@{variables('CurrentRow')})"
+    def merge(values):
+        return sp('HttpRequest',{'dataset':"@parameters('RegisterSiteUrl')",'parameters/method':'POST',
+            'parameters/uri':row_uri,'parameters/headers':{'Accept':'application/json;odata=nometadata',
+                'Content-Type':'application/json;odata=nometadata','X-HTTP-Method':'MERGE',
+                'IF-MATCH':"@variables('CurrentETag')"},'parameters/body':values})
+    path="concat(parameters('SourceFolderPath'),'/INV-SOURCE-',string(variables('CurrentRow')),'.pdf')"
+    payload="@string(setProperty(setProperty(setProperty(setProperty(json('{}'),'SourceFileId',body('File_metadata')?['Id']),'SourcePath',"+path+"),'SourceState','Stored'),'ErrorReason',''))"
+    receipt['actions']['Save_source_receipt']=merge(payload)
+    phases={
+        'Input_gate':condition(indexed['PDF_or_error']['expression'],{
+            'Transport_identity_fits':condition(indexed['Transport_identity_fits']['expression'],{
+                'Attachment_eligible':set_var('CanProcess',True)},{
+                'Transport_id_too_long':copy_action('Transport_id_too_long')})},{
+            'Disallowed':copy_action('Disallowed')}),
+        'Read_attachment_if_ready':condition("@variables('CanProcess')",{
+            'Get_attachment':copy_action('Get_attachment'),'Attachment_size':size},after='Input_gate'),
+        'Read_case_if_ready':condition("@variables('BytesReady')",{
+            'Find_case':copy_action('Find_case'),'Unique_case':unique,
+            'Case_identity_check':condition("@and(greater(variables('CurrentRow'),0),not(empty(variables('CurrentCase'))))",{},
+                {'Case_identity_missing':copy_action('Case_identity_missing')},'Unique_case')},after='Read_attachment_if_ready'),
+        'Read_version_if_identified':condition("@and(variables('BytesReady'),greater(variables('CurrentRow'),0),not(empty(variables('CurrentCase'))))",{
+            'Read_case_version':sp('HttpRequest',{'dataset':"@parameters('RegisterSiteUrl')",'parameters/method':'GET',
+                'parameters/uri':row_uri+'?$select=Id,RecordId',
+                'parameters/headers':{'Accept':'application/json;odata=minimalmetadata'}}),
+            'Set_case_etag':set_var('CurrentETag',"@coalesce(outputs('Read_case_version')?['headers']?['ETag'],outputs('Read_case_version')?['headers']?['etag'],body('Read_case_version')?['odata.etag'],body('Read_case_version')?['@odata.etag'],'')",'Read_case_version'),
+            'Verify_case_version':condition("@and(equals(body('Read_case_version')?['RecordId'],variables('CurrentCase')),not(empty(variables('CurrentETag'))))",{
+                'Case_ready':set_var('CaseReady',True)},{'Version_unverified':error('case_version_unverified')},'Set_case_etag')},after='Read_case_if_ready'),
+        'Save_file_if_identified':condition("@variables('CaseReady')",{
+            'Probe_file':copy_action('Probe_file'), 'Resolve_probe':copy_action('Resolve_probe','Probe_file'),
+            'Read_back':copy_action('Read_back','Resolve_probe'),'Verify_bytes':verify_bytes},after='Read_version_if_identified'),
+        'Save_receipt_if_verified':condition("@variables('SourceReady')",{
+            'File_metadata':copy_action('File_metadata'),'Receipt_identity':receipt},after='Save_file_if_identified')}
+    # A handled 404 probe must still enter its resolver, unlike ordinary failures.
+    phases['Save_file_if_identified']['actions']['Resolve_probe']['runAfter']['Probe_file']=['Succeeded','Failed','TimedOut']
+    loop=copy_action('Each_attachment')
+    loop['actions']={
+        'Reset_row':set_var('CurrentRow',0),'Reset_case':set_var('CurrentCase','','Reset_row'),
+        'Reset_etag':set_var('CurrentETag','','Reset_case'),
+        'Reset_case_ready':set_var('CaseReady',False,'Reset_etag'),
+        'Reset_eligible':set_var('CanProcess',False,'Reset_case_ready'),
+        'Reset_bytes':set_var('BytesReady',False,'Reset_eligible'),
+        'Reset_source':set_var('SourceReady',False,'Reset_bytes'),
+        'Try_save':{'type':'Scope','actions':phases,'runAfter':{'Reset_source':['Succeeded']}},
+        'Catch_save':copy_action('Catch_save'),
+        'Persist_storage_failure':condition("@and(greater(variables('CurrentRow'),0),not(empty(variables('CurrentETag'))))",{
+            'Record_storage_failure':merge('{"ErrorReason":"storage_operation_failed"}')},after='Catch_save')}
+    loop['actions']['Catch_save']['runAfter']={'Try_save':['Failed','TimedOut']}
+    full={'Each_attachment':loop}
     full['Intake_result']=condition("@and(equals(actions('Each_attachment')?['status'],'Succeeded'),greater(variables('Saved'),0),equals(length(variables('Errors')),0),equals(variables('Saved'),length(coalesce(triggerBody()?['attachments'],json('[]')))))",{
         'Intake_receipt':action('Compose',{'stage':'source_intake_registered','outcome':'passed',
             'saved_count':"@variables('Saved')",'archive_enabled':False,'inference_calls':0,
@@ -302,12 +364,20 @@ def create_intake_storage_flow():
     read=sp('HttpRequest',{'dataset':"@parameters('RegisterSiteUrl')",'parameters/method':'GET',
         'parameters/uri':"_api/web/lists(guid'@{parameters('RegisterId')}')?$select=Id,Title,BaseTemplate",
         'parameters/headers':{'Accept':'application/json;odata=nometadata'}})
-    mode['else']['actions']={
+    enabled={
         'Read_intake_register':read,
         'Intake_register_identity':condition("@and(equals(toLower(body('Read_intake_register')?['Id']),toLower(parameters('RegisterId'))),equals(body('Read_intake_register')?['Title'],'INV-POC-Invoice-Register'),equals(body('Read_intake_register')?['BaseTemplate'],100))",{
-            'Verified_intake':gate},{
+            **full},{
             'Wrong_intake_register':action('Terminate',{'runStatus':'Failed','runError':{
                 'code':'register_identity_mismatch','message':'No intake writes attempted.'}})},'Read_intake_register')}
+    initialize=copy_action('Initialize')
+    initialize['inputs']['variables'] += [{'name':name,'type':'boolean','value':False}
+                                         for name in ('CanProcess','BytesReady','CaseReady','SourceReady')]
+    initialize['inputs']['variables'].append({'name':'CurrentETag','type':'string','value':''})
+    msg="if(empty(triggerBody()?['internetMessageId']),triggerBody()?['id'],triggerBody()?['internetMessageId'])"
+    expression="@and(parameters('EnableIntake'),parameters('StorageReadWriteVerified'),parameters('CaseLedgerVerified'),startsWith(coalesce(triggerBody()?['subject'],''),'"+prefix+"'),equals(triggerBody()?['from'],parameters('TestSender')),not(empty("+msg+")),lessOrEquals(length(coalesce("+msg+",'')),255))"
+    definition['actions']={'Initialize':initialize,'Enabled':condition(expression,enabled,{
+        'Configuration_blocked':copy_action('Configuration_blocked')},'Initialize')}
     native_security(definition['actions'])
     return flow
 
