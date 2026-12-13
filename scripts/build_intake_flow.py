@@ -382,6 +382,36 @@ def create_intake_storage_flow():
     return flow
 
 
+def create_intake_archive_flow():
+    """Stopped, unbound archival candidate; never deployed by intake-only apply.
+
+    Reuses the flattened intake and its verified register receipts. Both new
+    flags default false. Applying it, binding an existing archive folder and
+    moving any synthetic mail require separate approval and native evidence.
+    """
+    flow=create_intake_storage_flow()
+    definition=flow['properties']['definition']
+    definition['parameters'].update({
+        'EnableArchival':{'type':'Bool','defaultValue':False},
+        'ArchiveTargetVerified':{'type':'Bool','defaultValue':False},
+        'ArchiveFolderId':{'type':'String','defaultValue':'<configure-privately>'}})
+    result=definition['actions']['Enabled']['actions']['Intake_register_identity']['actions']['Intake_result']
+    # This branch can only run after every attachment has a verified receipt.
+    retained=result['actions'].pop('Intake_receipt')
+    move=connector('shared_office365','MoveV2',{
+        'messageId':"@triggerBody()?['id']",'folderPath':"@parameters('ArchiveFolderId')"})
+    failure=error('archive_operation_failed','archive','Move_email')
+    failure['runAfter']['Move_email']=['Failed','TimedOut']
+    result['actions']['Archival_authorized']=condition(
+        "@and(parameters('EnableArchival'),parameters('ArchiveTargetVerified'),not(empty(parameters('ArchiveFolderId'))),not(equals(parameters('ArchiveFolderId'),'<configure-privately>')),not(equals(parameters('ArchiveFolderId'),'Inbox')))",{
+            'Move_email':move,
+            'Archive_receipt':action('Compose',{'stage':'email_archive','outcome':'connector_move_succeeded',
+                'saved_count':"@variables('Saved')",'inference_calls':0},'Move_email'),
+            'Archive_failure':failure}, {'Intake_receipt':retained})
+    native_security(definition['actions'])
+    return flow
+
+
 def create_storage_probe_flow():
     """Stopped candidate: one controlled PDF, fixed proof file, no overwrite.
 

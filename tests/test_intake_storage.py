@@ -13,7 +13,7 @@ import uuid
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 import deploy_intake_storage as deployment
-from build_intake_flow import create_intake_storage_flow
+from build_intake_flow import create_intake_storage_flow, create_intake_archive_flow
 from deploy_intake_diagnostic import prepare,RIGHTS,NAME
 from deploy_register_setup import prepare_setup
 from extract_invoice import Blocked
@@ -30,6 +30,32 @@ def config():
 
 
 class IntakeStorageTests(unittest.TestCase):
+    def test_archive_candidate_is_disabled_and_only_after_all_verified_receipts(self):
+        props=create_intake_archive_flow()['properties']
+        self.assertEqual(props['state'],'Stopped')
+        definition=props['definition']
+        for flag in ('EnableIntake','EnableArchival','ArchiveTargetVerified'):
+            self.assertFalse(definition['parameters'][flag]['defaultValue'])
+        root=definition['actions']['Enabled']['actions']['Intake_register_identity']['actions']
+        result=root['Intake_result']
+        self.assertIn("equals(length(variables('Errors')),0)",result['expression'])
+        self.assertIn("equals(variables('Saved'),length(",result['expression'])
+        self.assertEqual(result['runAfter'],{'Each_attachment':['Succeeded','Failed','TimedOut']})
+        gate=result['actions']['Archival_authorized']
+        self.assertIn("parameters('ArchiveTargetVerified')",gate['expression'])
+        self.assertIn('Intake_receipt',gate['else']['actions'])
+        self.assertNotIn('Archival_authorized',result['else']['actions'])
+        move=gate['actions']['Move_email']
+        self.assertEqual(move['inputs']['host']['operationId'],'MoveV2')
+        self.assertEqual(move['inputs']['retryPolicy'],{'type':'none'})
+        self.assertEqual(gate['actions']['Archive_failure']['runAfter'],{'Move_email':['Failed','TimedOut']})
+        def walk(actions,depth=1):
+            for name,item in actions.items():
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        walk(definition['actions'])
+
     def setUp(self):
         folder=ROOT/'private'/'test-temp';folder.mkdir(parents=True,exist_ok=True)
         self.temp=tempfile.TemporaryDirectory(dir=folder)

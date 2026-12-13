@@ -1,6 +1,14 @@
 # Public project status
 
-Report version: 1.8.1
+Report version: 1.9.0
+
+## Source, budget and archival implementation prepared
+
+Added an executable shared-budget reservation contract requiring atomic versioned writes, five attempts per service, a maximum of 1,024 completion tokens and no automatic retries. Offline tests cover competing workers, exhausted budgets, replay, corrupt ledgers and a write that commits before timing out. A real durable cloud adapter and one canonical authorization ledger are still required; no budget was initialized or reset.
+
+Source-digest preparation now requires matching original and stored bytes, refuses a conflicting existing digest and produces only a digest-field patch for versioned persistence/readback. It performs no cloud writes. A separate stopped archival candidate reuses the flattened intake and permits a move only after all attachments have verified receipts, no errors and explicitly enabled/verified archival settings. The approved intake-only flow remains unchanged and contains no mail-move actions. Native archive-folder validation and deployment require separate approval.
+
+All 132 Python tests passed. These are offline implementation results, not connected Workflow 2 or full POC acceptance. No cloud changes, email moves or inference calls occurred during this increment. Await controlled intake evidence while preparing the durable runtime binding.
 
 ## Intake-only deployment verified — 13 December 2026
 

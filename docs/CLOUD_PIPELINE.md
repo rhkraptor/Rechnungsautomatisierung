@@ -4,6 +4,16 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Offline source/budget/archive increment — 13 December 2026
+
+`prepare_source_digest` accepts an authoritative Stored case, matching file identity and equal nonempty original/stored bytes. It refuses conflicting hashes and returns only a SourceSHA256 patch; the caller must perform a versioned write/readback. The active flow does not compute or persist this hash yet.
+
+`shared_budget_document` prepares a schema only; never initialize a missing live ledger automatically. `reserve_shared_source` checks source integrity before accessing the ledger, validates the existing authorization/caps and attempts one atomic compare-and-swap. Five DI and five GPT attempts remain the limits, with GPT completion tokens capped at 1,024. Conflict, missing/corrupt state or uncertain acknowledgment blocks inference without retry; committed reservations remain consumed. The adapter must implement durable conditional updates against one canonical store. In-memory concurrency tests prove the contract logic only, not SharePoint/Power Automate coordination. Native binding, access controls and durable storage proof remain necessary before live use.
+
+`create_intake_archive_flow()` is a separate stopped candidate, not an update to the approved intake-only flow. It reuses exact source/receipt verification and adds MoveV2 only under the complete-success branch and two disabled-by-default archival flags. Invalid/mixed/partial/no-attachment runs retain mail. Move failures use the existing archival error outcome, without changing invoice business status. The intake-only deployment utility cannot activate this definition. The existing destination folder must be identified, read-only verified and explicitly approved before a deployment path is added. No automatic folder creation or AI calls are proposed for this slice.
+
+All 132 offline Python tests passed. No cloud changes, native archival proof, inference or full POC acceptance occurred in this increment.
+
 # Current implementation checkpoint — 2026-12-13
 
 ## Intake-only deployment candidate
