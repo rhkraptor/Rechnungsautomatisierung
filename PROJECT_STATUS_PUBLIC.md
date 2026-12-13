@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.11.0
+Report version: 1.11.1
+
+## Approved source and preflight phase deployed
+
+The operator approved the combined phase. Existing intake was updated to the version-receipt definition; exact definition/state and both existing co-owner grants passed readback. The previous definition/grants were backed up privately. INV-POC-97-Source-Receipt, INV-POC-96-Budget-Initialize and INV-POC-02-Extraction-Preflight are active with exact saved definitions/states verified. No permissions or Azure resources changed, and no AI/archival actions were enabled.
+
+All three helpers await manual runs. The canonical budget is not yet proven initialized, the selected-case receipt is not yet proven backfilled, and the new preflight has not run. The two source helpers require the same numeric invoice-register item ID. Historical intake/component evidence remains preserved; it is not native execution proof for the new version-receipt path. Existing 147 offline tests remain applicable. Native AI connections and full Workflow 2 extraction/downstream integration remain outstanding.
 
 ## Source and Workflow 2 preflight wiring prepared
 
