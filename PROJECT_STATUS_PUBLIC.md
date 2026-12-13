@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.7.3
+Report version: 1.7.4
+
+## Approved register-check helper deployed
+
+Following specific approval, INV-POC-90-Register-Check was created and activated through Dataverse using the existing SharePoint connection reference. Exact definition/state readback passed. It awaits one manual portal Run; no diagnostic row write/readback is yet verified. Deployment changed no existing setup/intake flow, columns, permissions, invoice files, email or inference configuration. The private link is in the existing Notion storage task. The next step is action-level inspection after the operator runs it; no invoice email is needed.
 
 ## Register binding and readback test prepared
 
