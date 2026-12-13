@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.7.0
+Report version: 1.7.1
+
+## Approved register helper deployed
+
+Following explicit approval, `INV-POC-00-Register-Setup` was created and activated through Dataverse using the existing connection reference. Exact definition/state readback passed. The helper is waiting for manual execution in the portal; no final register/field creation has yet been verified. Deployment made no site/folder/permission or business-intake changes and performed no email moves or inference. The private portal link and instructions are in the existing Notion storage task. Actual setup run, semantic schema and access verification remain pending.
 
 Updated: 2026-12-13
 
