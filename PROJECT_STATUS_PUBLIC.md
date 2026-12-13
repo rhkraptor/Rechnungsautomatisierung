@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.10.0
+Report version: 1.10.1
+
+## Approved control/readiness helpers deployed
+
+The operator approved the bounded cloud phase. INV-POC-95-Readiness-Check and INV-POC-93-Control-Setup are now active in the verified environment; exact definition/state readback passed using the existing connection references. Both await manual portal execution. The control list has not yet been proven created and the native metadata checks have not run. No permissions, existing intake flow, Azure resources or AI budget changed; no inference or email movement occurred. Next run the two helpers once, then inspect their action-level results. The setup helper may create only the separate execution-control list if absent; it never initializes or resets a budget.
 
 ## Connected intake passed; native control candidates prepared
 

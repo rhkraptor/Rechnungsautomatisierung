@@ -4,6 +4,10 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Approved manual helpers active — 13 December 2026
+
+Specific approval received. deploy_execution_control.py --purpose readiness/setup --apply-approved created and activated INV-POC-95-Readiness-Check and INV-POC-93-Control-Setup. Exact saved definition/state readback passed. No permissions, intake definition, invoice schema, Azure resources, budget or mail were changed. Each helper awaits one manual portal Run; setup approval includes create-if-absent execution-control list creation. Do not claim list creation, metadata proof or budget initialization from activation. Helper identities/readbacks/reports and private portal links remain in the private implementation directory/Notion workflow task. Next inspect native run actions after the operator runs both; no invoice email is needed. Existing 140-test result remains applicable because no code changed.
+
 ## Live intake passed and native control implementation — 13 December 2026
 
 The tester email produced a live successful intake receipt in about 8.77 seconds: source creation, byte equality, ETag-protected source receipt update/readback all passed. Native action metadata was inspected without fetching secured payload links. Expected 404 probe was handled before source creation. The deployed slice still has no inference or archival actions. Earlier pending-email notes are superseded; full POC remains open.
