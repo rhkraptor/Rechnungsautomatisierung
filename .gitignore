@@ -17,6 +17,7 @@
 !/docs/PIPELINE_PROOF_PLAN.md
 !/docs/DATA_NORMALIZATION.md
 !/docs/FIELD_MAPPING.md
+!/docs/AI_TRANSPORT.md
 !/docs/TESTER_GUIDE.md
 !/docs/SESSION_HANDOFF.md
 !/docs/CLOUD_PIPELINE.md
@@ -35,6 +36,7 @@
 !/scripts/build_register_setup.py
 !/scripts/build_execution_control.py
 !/scripts/build_workflow2.py
+!/scripts/build_ai_transport.py
 !/scripts/deploy_execution_control.py
 !/scripts/deploy_register_setup.py
 !/scripts/deploy_intake_diagnostic.py
@@ -74,6 +76,7 @@
 !/tests/test_inference_budget.py
 !/tests/test_register_setup.py
 !/tests/test_intake_storage.py
+!/tests/test_ai_transport.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html

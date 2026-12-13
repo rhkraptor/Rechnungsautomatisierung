@@ -1,6 +1,14 @@
 # Public project status
 
-Report version: 1.11.3
+Report version: 1.12.0
+
+## Independent AI transport preparation
+
+While the operator is unavailable for the source diagnostic rerun, implemented [credential-free native AI transport preparation](docs/AI_TRANSPORT.md). It targets the existing DI service and GPT-5 mini deployment, with a bound HTTPS refinement route, secure connection-key declaration, fixed 1,024 completion cap, reviewed gross-only evidence request and guard-dependent/no-retry action fragments. The artifact generator accepts no credentials and performs no deployment or model requests.
+
+Read-only metadata reconfirmed the existing DI F0 resource and provisioned GPT-5 mini deployment; key authentication is not marked disabled. Existing resources/models remain unchanged. The installed PAC generated a local API-key properties template and read custom-connector inventory; the proposed refinement connector was not present. Native AI connections remain unconfigured, with no license/DLP inference made.
+
+All 151 offline Python tests passed. No keys were read or persisted, calls reserved/consumed, cloud resources changed or AI connections created. No native connector validation/behavior or complete workflow integration is claimed. DI fragment retains the historical first-page scope. Source backfill/preflight remain blocked at the previously recorded verification condition, awaiting the operator's Boolean diagnostic run; full POC acceptance remains open.
 
 ## Tester confirmation and schema terminology
 
