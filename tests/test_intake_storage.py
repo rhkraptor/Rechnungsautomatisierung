@@ -63,6 +63,27 @@ class IntakeStorageTests(unittest.TestCase):
         self.assertFalse(found['Intake_receipt']['inputs']['source_digest_verified'])
         self.assertIn('attachment_identity_exceeds_register_limit',str(found['Transport_id_too_long']))
 
+    def test_receipt_updates_require_row_version_and_preserve_business_fields(self):
+        found={}
+        def walk(actions):
+            for name,item in actions.items():
+                found[name]=item
+                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+        walk(create_intake_storage_flow()['properties']['definition']['actions'])
+        self.assertIn('Reset_etag',found)
+        self.assertIn('CurrentCase',found['Verify_case_version']['expression'])
+        self.assertIn('CurrentETag',found['Verify_case_version']['expression'])
+        self.assertEqual(found['Save_file_if_identified']['expression'],"@variables('CaseReady')")
+        self.assertEqual(found['Save_receipt_if_verified']['expression'],"@variables('SourceReady')")
+        for name in ('Save_source_receipt','Record_storage_failure'):
+            params=found[name]['inputs']['parameters']
+            self.assertEqual(params['parameters/headers']['IF-MATCH'],"@variables('CurrentETag')")
+            self.assertEqual(params['parameters/headers']['X-HTTP-Method'],'MERGE')
+            for field in ('ProcessingStatus','InvoiceTotal','VendorName','InvoiceId'):
+                self.assertNotIn(field,params['parameters/body'])
+        self.assertEqual(json.loads(found['Record_storage_failure']['inputs']['parameters']['parameters/body']),
+                         {'ErrorReason':'storage_operation_failed'})
+
     def test_binding_enables_only_requested_intake_and_preserves_no_archive_scope(self):
         stopped=deployment.prepare_intake(self.config)
         active=deployment.prepare_intake(self.config,enabled=True)
