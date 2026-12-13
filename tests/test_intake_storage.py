@@ -48,7 +48,8 @@ class IntakeStorageTests(unittest.TestCase):
         walk(flow['definition']['actions'])
         self.assertIn('diagnostic:conditional-update-v1',flow['definition']['actions']['Enabled']['expression'])
         row=found['Create_diagnostic_row']['inputs']['parameters']
-        self.assertEqual(row['item/LedgerKey'],'budget:diagnostic:conditional-update-v1')
+        self.assertEqual(row['item']['LedgerKey'],'budget:diagnostic:conditional-update-v1')
+        self.assertEqual(set(row['item']),{'Title','LedgerKey','LedgerJson'})
         self.assertNotIn('Create_diagnostic_row',found['One_time_diagnostic']['else']['actions'])
         self.assertIn('412',found['Stale_write_rejected']['expression'])
         headers=found['Stale_write']['inputs']['parameters']['parameters/headers']
@@ -88,6 +89,14 @@ class IntakeStorageTests(unittest.TestCase):
         with self.assertRaisesRegex(Blocked,'unexpected_helper_definition'):
             execution_control.apply_helper(client,self.config,path,document,name)
         self.assertEqual(client.writes,['POST','PATCH'])
+        client.current['statecode']=0
+        execution_control.apply_helper(client,self.config,path,document,name,previous={})
+        self.assertEqual(client.writes,['POST','PATCH','PATCH','PATCH'])
+        self.assertEqual(json.loads(client.current['clientdata']),document)
+        client.current['clientdata']='{}'
+        with self.assertRaisesRegex(Blocked,'unexpected_helper_definition'):
+            execution_control.apply_helper(client,self.config,path,document,name,previous={})
+        self.assertEqual(client.writes,['POST','PATCH','PATCH','PATCH'])
 
     def test_control_preparation_has_no_auth_and_binds_only_existing_references(self):
         path=self.folder/'config.private.json';path.write_text(json.dumps(self.config))

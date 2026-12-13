@@ -1,6 +1,10 @@
 # Public project status
 
-Report version: 1.10.2
+Report version: 1.10.3
+
+## Approved isolated budget-proof helper deployed
+
+INV-POC-94-Budget-Proof is active; exact saved definition/state readback passed after correcting the tenant-required complete item object for dynamic-list Create item. The rejected definition and stopped-helper backup remain private. Repair accepts only an exact supplied previous definition of the same stopped helper; unknown or active definitions are not replaced. All 141 offline tests passed. One manual portal run is now needed to create/test the isolated diagnostic row and collect conditional-write/stale-version evidence. No live budget initialization, inference, invoice/source change or email movement occurred. Deployment is not a passed reservation proof or full POC acceptance.
 
 ## Native readiness and control creation passed
 

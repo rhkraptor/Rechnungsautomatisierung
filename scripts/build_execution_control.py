@@ -160,8 +160,8 @@ def create_budget_proof_flow():
     seed={'version':1,'authorization':ref,'limits':{'di':5,'gpt':5},'attempts':[]}
     first={
         'Create_diagnostic_row':sp('PostItem',{'dataset':"@parameters('ControlSiteUrl')",
-            'table':"@body('Read_control')?['Id']",'item/Title':'DIAGNOSTIC-CAS-CONTROL',
-            'item/LedgerKey':'budget:'+ref,'item/LedgerJson':json.dumps(seed)}),
+            'table':"@body('Read_control')?['Id']",'item':{'Title':'DIAGNOSTIC-CAS-CONTROL',
+            'LedgerKey':'budget:'+ref,'LedgerJson':json.dumps(seed)}}),
         'Run_reservation':{'type':'Scope','actions':budget,'runAfter':{'Create_diagnostic_row':['Succeeded']}}}
     controls={
         'Read_control':http(base+'?$select=Id,Title,BaseTemplate'),

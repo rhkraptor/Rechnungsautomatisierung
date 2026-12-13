@@ -40,7 +40,7 @@ def prepare_helper(config,purpose,*,enabled=False):
     return {'properties':{'definition':definition,'connectionReferences':refs},'schemaVersion':'1.0.0.0'},flow['properties']['displayName']
 
 
-def apply_helper(client,config,path,document,name):
+def apply_helper(client,config,path,document,name,*,previous=None):
     # Existing connection references only: never implicitly create/repair one.
     for api,ref in document['properties']['connectionReferences'].items():
         logical=ref['connection']['connectionReferenceLogicalName']
@@ -54,8 +54,12 @@ def apply_helper(client,config,path,document,name):
         client.call('POST','/workflows',{'workflowid':identifier,'name':name,'category':5,'type':1,
             'primaryentity':'none','statecode':0,'description':'Approved manual execution-control helper; no inference or mail moves.',
             'clientdata':json.dumps(document)})
-    elif len(rows)!=1 or rows[0]['name']!=name or json.loads(rows[0]['clientdata'])!=document:
+    elif len(rows)!=1 or rows[0]['name']!=name:
         raise Blocked('unexpected_helper_definition_inspect_before_update')
+    elif json.loads(rows[0]['clientdata'])!=document:
+        if previous is None or rows[0]['statecode']!=0 or json.loads(rows[0]['clientdata'])!=previous:
+            raise Blocked('unexpected_helper_definition_inspect_before_update')
+        client.call('PATCH',path,{'clientdata':json.dumps(document)})
     actual=client.call('GET',path+'?$select=name,statecode,clientdata')
     if actual['name']!=name or json.loads(actual['clientdata'])!=document:
         raise Blocked('helper_definition_readback_mismatch')
@@ -71,6 +75,8 @@ def main():
     parser.add_argument('--config',required=True,type=Path)
     parser.add_argument('--purpose',required=True,choices=BUILDERS)
     parser.add_argument('--apply-approved',action='store_true')
+    parser.add_argument('--previous-candidate',type=Path,
+                        help='Exact private rejected definition, only for repairing the same stopped helper.')
     args=parser.parse_args()
     path=args.config.resolve()
     if not path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_configuration_required')
@@ -79,17 +85,27 @@ def main():
     report={'purpose':args.purpose,'status':'prepared_not_deployed','inference_calls':0,'mail_moves':0,
             'azure_changes':0,'permission_changes':0,'budget_initializations':0}
     client=None
+    previous=None
     try:
         document,name=prepare_helper(config,args.purpose,enabled=args.apply_approved)
         prefix='execution-control-'+args.purpose
         write_json(folder/(prefix+'-candidate.private.json'),document)
         if args.apply_approved:
+            if args.previous_candidate:
+                previous_path=args.previous_candidate.resolve()
+                if not previous_path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_previous_candidate_required')
+                previous=json.loads(previous_path.read_text(encoding='utf-8-sig'))
             client=Dataverse(config)
             state_path=folder/(prefix+'-state.private.json')
+            if previous is not None and not state_path.exists():raise Blocked('repair_requires_existing_helper_identity')
             if not state_path.exists():write_json(state_path,{'workflowid':str(uuid.uuid4()),'environment_name':config['environment_name']})
             state=json.loads(state_path.read_text())
             if state['environment_name']!=config['environment_name']:raise Blocked('environment_mismatch')
-            actual=apply_helper(client,config,'/workflows('+str(uuid.UUID(state['workflowid']))+')',document,name)
+            target='/workflows('+str(uuid.UUID(state['workflowid']))+')'
+            if previous is not None:
+                backup=client.call('GET',target+'?$select=name,statecode,clientdata')
+                write_json(folder/(prefix+'-before-repair-'+uuid.uuid4().hex+'.private.json'),backup)
+            actual=apply_helper(client,config,target,document,name,previous=previous)
             write_json(folder/(prefix+'-readback.private.json'),actual)
             report.update(status='helper_active_manual_run_pending',helper_name=name)
     except Exception as error:
