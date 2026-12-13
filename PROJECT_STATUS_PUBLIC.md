@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.10.3
+Report version: 1.10.4
+
+## Native conditional budget update passed
+
+The operator ran the approved isolated diagnostic. Control/key/JSON field checks, diagnostic row creation, exact-ETag reservation, persistence readback, expected stale-write rejection and durable-state comparison all passed. Budget_proof_receipt succeeded; the overall run succeeded in about 3.11 seconds. The intentionally failed Stale_write returned PreconditionFailed and its expected-rejection branch passed. Preserve this diagnostic row and evidence; do not reset or rerun it as a new budget.
+
+This proves native conditional-update behavior in the existing control list, not concurrent live-worker execution or a live AI budget. No actual inference authorization was initialized/consumed and no invoice/source file or email changed. Next bind the verified mechanism to source verification and Workflow 2, then initialize the originally approved canonical budget through a separately reviewed operation. Source-method activation, connected inference, conditional archival and full POC acceptance remain outstanding. The existing 141 offline-test result remains applicable; this verification changed no executable public code.
 
 ## Approved isolated budget-proof helper deployed
 
