@@ -1,0 +1,101 @@
+"""Prepare control helpers; only an explicitly approved apply deploys a helper.
+
+No inference, message moves, permission grants, budget seeds or Azure changes.
+Control setup needs a manual portal run after deployment to create the list.
+"""
+import argparse
+from copy import deepcopy
+import json
+from pathlib import Path
+import uuid
+from urllib.parse import quote
+from build_execution_control import create_control_setup_flow, create_readiness_flow
+from deploy_intake_diagnostic import Dataverse, prepare
+from extract_invoice import ROOT, Blocked, write_json
+
+BUILDERS={'setup':create_control_setup_flow,'readiness':create_readiness_flow}
+
+
+def prepare_helper(config,purpose,*,enabled=False):
+    bindings=prepare(config)['properties']['connectionReferences']
+    prepare(dict(config,source_site_url=config['register_site_url']))
+    flow=BUILDERS[purpose]()
+    definition=flow['properties']['definition']
+    values={'RegisterSiteUrl':config['register_site_url'],'SourceSiteUrl':config['source_site_url']}
+    if purpose=='readiness':
+        values.update(RegisterId=str(uuid.UUID(config['register_id'])),EnableReadiness=bool(enabled))
+    else:
+        values.update(EnableSetup=bool(enabled),AllowRegisterCreation=bool(enabled))
+    for key,value in values.items():
+        if key in definition['parameters']:definition['parameters'][key]['defaultValue']=value
+    def authenticate(actions):
+        for item in actions.values():
+            if item['type']=='OpenApiConnection':item['inputs']['authentication']="@parameters('$authentication')"
+            authenticate(item.get('actions',{}));authenticate(item.get('else',{}).get('actions',{}))
+    authenticate(definition['actions'])
+    refs={key:deepcopy(bindings[key]) for key in flow['properties']['connectionReferences']}
+    return {'properties':{'definition':definition,'connectionReferences':refs},'schemaVersion':'1.0.0.0'},flow['properties']['displayName']
+
+
+def apply_helper(client,config,path,document,name):
+    # Existing connection references only: never implicitly create/repair one.
+    for api,ref in document['properties']['connectionReferences'].items():
+        logical=ref['connection']['connectionReferenceLogicalName']
+        rows=client.call('GET','/connectionreferences?$select=connectionid,connectorid&$filter='+quote(
+            "connectionreferencelogicalname eq '"+logical+"'",safe=''))['value']
+        if len(rows)!=1 or rows[0]['connectionid']!=config['connections'][api] or rows[0]['connectorid']!='/providers/Microsoft.PowerApps/apis/'+api:
+            raise Blocked('existing_reference_binding_mismatch')
+    identifier=path.removeprefix('/workflows(').removesuffix(')')
+    rows=client.call('GET','/workflows?$select=name,statecode,clientdata&$filter=workflowid eq '+identifier)['value']
+    if not rows:
+        client.call('POST','/workflows',{'workflowid':identifier,'name':name,'category':5,'type':1,
+            'primaryentity':'none','statecode':0,'description':'Approved manual execution-control helper; no inference or mail moves.',
+            'clientdata':json.dumps(document)})
+    elif len(rows)!=1 or rows[0]['name']!=name or json.loads(rows[0]['clientdata'])!=document:
+        raise Blocked('unexpected_helper_definition_inspect_before_update')
+    actual=client.call('GET',path+'?$select=name,statecode,clientdata')
+    if actual['name']!=name or json.loads(actual['clientdata'])!=document:
+        raise Blocked('helper_definition_readback_mismatch')
+    if actual['statecode']==0:client.call('PATCH',path,{'statecode':1})
+    actual=client.call('GET',path+'?$select=name,statecode,clientdata')
+    if actual['statecode']!=1 or json.loads(actual['clientdata'])!=document:
+        raise Blocked('helper_activation_not_verified')
+    return actual
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config',required=True,type=Path)
+    parser.add_argument('--purpose',required=True,choices=BUILDERS)
+    parser.add_argument('--apply-approved',action='store_true')
+    args=parser.parse_args()
+    path=args.config.resolve()
+    if not path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_configuration_required')
+    config=json.loads(path.read_text(encoding='utf-8-sig'))
+    folder=path.parent
+    report={'purpose':args.purpose,'status':'prepared_not_deployed','inference_calls':0,'mail_moves':0,
+            'azure_changes':0,'permission_changes':0,'budget_initializations':0}
+    client=None
+    try:
+        document,name=prepare_helper(config,args.purpose,enabled=args.apply_approved)
+        prefix='execution-control-'+args.purpose
+        write_json(folder/(prefix+'-candidate.private.json'),document)
+        if args.apply_approved:
+            client=Dataverse(config)
+            state_path=folder/(prefix+'-state.private.json')
+            if not state_path.exists():write_json(state_path,{'workflowid':str(uuid.uuid4()),'environment_name':config['environment_name']})
+            state=json.loads(state_path.read_text())
+            if state['environment_name']!=config['environment_name']:raise Blocked('environment_mismatch')
+            actual=apply_helper(client,config,'/workflows('+str(uuid.UUID(state['workflowid']))+')',document,name)
+            write_json(folder/(prefix+'-readback.private.json'),actual)
+            report.update(status='helper_active_manual_run_pending',helper_name=name)
+    except Exception as error:
+        report.update(status='blocked',blocker=str(error) if isinstance(error,Blocked) else type(error).__name__)
+    finally:
+        if client:report['events']=client.events
+        write_json(folder/('execution-control-'+args.purpose+'-report.private.json'),report)
+    print(json.dumps({k:v for k,v in report.items() if k!='events'}))
+    return 2 if report['status']=='blocked' else 0
+
+
+if __name__=='__main__':raise SystemExit(main())

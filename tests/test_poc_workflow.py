@@ -19,6 +19,19 @@ def workspace_temp():
 
 
 class ContractTests(unittest.TestCase):
+    def test_native_version_gate_requires_trusted_matching_receipt_and_read_bracket(self):
+        case={'RecordId':'case','SourceState':'Stored','SourceFileId':'file'}
+        receipt={'version':1,'record_id':'case','file_id':'file','etag':'"v1"',
+                 'size':4,'original_bytes_matched':True}
+        meta={'id':'file','etag':'"v1"','size':4}
+        self.assertTrue(contract.source_version_readiness(case,receipt,meta,b'%PDF',meta)['ready'])
+        for changed in (dict(meta,etag='"v2"'),dict(meta,id='other'),dict(meta,size=5)):
+            self.assertFalse(contract.source_version_readiness(case,receipt,meta,b'%PDF',changed)['ready'])
+        for changed in (dict(receipt,original_bytes_matched=False),dict(receipt,record_id='other'),
+                        dict(receipt,etag='*'),dict(receipt,size=True)):
+            self.assertFalse(contract.source_version_readiness(case,changed,meta,b'%PDF',meta)['ready'])
+        self.assertFalse(contract.source_version_readiness(case,receipt,meta,b'wrong',meta)['ready'])
+
     def test_digest_preparation_requires_original_readback_and_preserves_receipt(self):
         content=b'%PDF-synthetic'
         case={'RecordId':'case-a','SourceState':'Stored','SourceFileId':'file-a'}

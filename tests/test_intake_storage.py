@@ -13,7 +13,10 @@ import uuid
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 import deploy_intake_storage as deployment
+import deploy_execution_control as execution_control
 from build_intake_flow import create_intake_storage_flow, create_intake_archive_flow
+from build_execution_control import create_control_setup_flow, create_versioned_intake_flow, create_budget_diagnostic_flow
+from build_execution_control import create_readiness_flow
 from deploy_intake_diagnostic import prepare,RIGHTS,NAME
 from deploy_register_setup import prepare_setup
 from extract_invoice import Blocked
@@ -30,6 +33,115 @@ def config():
 
 
 class IntakeStorageTests(unittest.TestCase):
+    def test_control_apply_reads_back_exact_definition_and_rejects_unknown_helpers(self):
+        document,name=execution_control.prepare_helper(self.config,'readiness',enabled=True)
+        config=self.config
+        class Client:
+            def __init__(self):self.current=None;self.writes=[]
+            def call(self,method,path,payload=None):
+                if method=='GET':
+                    if path.startswith('/connectionreferences'):
+                        api='shared_office365' if 'office365' in path else 'shared_sharepointonline'
+                        return {'value':[{'connectionid':config['connections'][api],
+                            'connectorid':'/providers/Microsoft.PowerApps/apis/'+api}]}
+                    if path.startswith('/workflows?'):return {'value':[] if self.current is None else [deepcopy(self.current)]}
+                    return deepcopy(self.current)
+                self.writes.append(method)
+                if method=='POST':self.current=deepcopy(payload)
+                else:self.current.update(payload)
+                return {}
+        client=Client();path='/workflows('+str(uuid.uuid4())+')'
+        actual=execution_control.apply_helper(client,self.config,path,document,name)
+        self.assertEqual(actual['statecode'],1)
+        self.assertEqual(client.writes,['POST','PATCH'])
+        execution_control.apply_helper(client,self.config,path,document,name)
+        self.assertEqual(client.writes,['POST','PATCH'])
+        client.current['clientdata']='{}'
+        with self.assertRaisesRegex(Blocked,'unexpected_helper_definition'):
+            execution_control.apply_helper(client,self.config,path,document,name)
+        self.assertEqual(client.writes,['POST','PATCH'])
+
+    def test_control_preparation_has_no_auth_and_binds_only_existing_references(self):
+        path=self.folder/'config.private.json';path.write_text(json.dumps(self.config))
+        self.config['register_site_url']='https://example.sharepoint.com/personal/register'
+        for purpose in ('setup','readiness'):
+            with patch.object(sys,'argv',['test','--config',str(path),'--purpose',purpose]),patch.object(execution_control,'Dataverse') as client,redirect_stdout(StringIO()):
+                self.assertEqual(execution_control.main(),0)
+                client.assert_not_called()
+            document,_=execution_control.prepare_helper(self.config,purpose)
+            for ref in document['properties']['connectionReferences'].values():
+                self.assertIn(ref['connection']['name'],self.config['connections'].values())
+
+    def test_readiness_probe_is_metadata_only_and_disabled(self):
+        flow=create_readiness_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableReadiness']['defaultValue'])
+        def walk(actions):
+            for name,item in actions.items():
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                if item['type']=='OpenApiConnection':
+                    params=item['inputs']['parameters'];operation=item['inputs']['host']['operationId']
+                    self.assertIn(operation,('HttpRequest','GetItems','GetFileMetadataByPath'))
+                    if operation=='HttpRequest':self.assertEqual(params['Method'],'GET')
+                    self.assertEqual(item['inputs']['retryPolicy'],{'type':'none'})
+                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+        walk(flow['definition']['actions'])
+
+    def test_native_budget_diagnostic_is_separate_disabled_and_version_conditional(self):
+        flow=create_budget_diagnostic_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableBudgetDiagnostic']['defaultValue'])
+        root=flow['definition']['actions']['Enabled']
+        self.assertIn("'diagnostic:'",root['expression'])
+        actions=root['actions'];guard=actions['Budget_gate']
+        self.assertIn("less(length(body('Service_used')),5)",guard['expression'])
+        self.assertIn("equals(length(body('Case_used')),0)",guard['expression'])
+        reserve=guard['actions']['Save_budget']
+        self.assertIn('Read_budget',reserve['inputs']['parameters']['parameters/headers']['IF-MATCH'])
+        self.assertEqual(reserve['inputs']['parameters']['parameters/headers']['X-HTTP-Method'],'MERGE')
+        self.assertEqual(reserve['inputs']['retryPolicy'],{'type':'none'})
+        self.assertIn('Read_reservation',guard['actions'])
+        self.assertIn('Reserved_receipt',guard['actions']['Reservation_verified']['actions'])
+        self.assertIn('1024',str(guard['actions']['Reservation']))
+        self.assertNotIn('PostItem',json.dumps(flow))
+        self.assertNotIn('MoveV2',json.dumps(flow))
+        def walk(items,depth=1):
+            for name,item in items.items():
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(items),name)
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        walk(flow['definition']['actions'])
+
+    def test_native_source_candidate_brackets_bytes_and_preserves_existing_raw_data(self):
+        found={}
+        def walk(actions,depth=1):
+            for name,item in actions.items():
+                found[name]=item
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        flow=create_versioned_intake_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        walk(flow['definition']['actions'])
+        self.assertEqual(found['Read_back']['runAfter'],{'Read_source_version_before':['Succeeded']})
+        self.assertIn("body('Read_source_version_before')?['ETag']",found['Receipt_identity']['expression'])
+        self.assertIn("body('Read_case_version')?['RawJson']",found['Source_version_receipt']['inputs'])
+        self.assertIn("'RawJson'",found['Save_source_receipt']['inputs']['parameters']['parameters/body'])
+        self.assertIn("['sourceReceipt']",found['Verify_saved_receipt']['expression'])
+        self.assertFalse(found['Intake_receipt']['inputs']['source_digest_verified'])
+        self.assertNotIn('MoveV2',json.dumps(flow))
+
+    def test_control_setup_defaults_disabled_and_never_seeds_budget(self):
+        flow=create_control_setup_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableSetup']['defaultValue'])
+        self.assertFalse(flow['definition']['parameters']['AllowRegisterCreation']['defaultValue'])
+        content=json.dumps(flow)
+        self.assertIn('INV-POC-Execution-Control',content)
+        self.assertIn('EnforceUniqueValues',content)
+        self.assertNotIn('PostItem',content)
+        self.assertNotIn('LedgerJson":"',content)
+
     def test_archive_candidate_is_disabled_and_only_after_all_verified_receipts(self):
         props=create_intake_archive_flow()['properties']
         self.assertEqual(props['state'],'Stopped')

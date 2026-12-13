@@ -81,6 +81,41 @@ def prepare_source_digest(case, file_id, original_bytes, stored_bytes):
             'requires_versioned_write_and_readback': True}
 
 
+def source_version_readiness(case, receipt, before, content, after):
+    """Alternative native connector gate; not a SHA-256 integrity claim.
+
+    An authoritative receipt must originate from original/stored byte equality
+    bracketed by matching file metadata reads. The worker brackets its own read
+    similarly. This proves version continuity within the trusted SharePoint
+    service, not cryptographic content identity across systems. Caller must
+    obtain all inputs from trusted ports, never an invoice or trigger payload.
+    """
+    result={'ready':False,'inference_calls':0,'reason':'source_version_unverified',
+            'verification_method':'sharepoint-version-continuity','automatic_approval':False}
+    if not isinstance(case,dict) or case.get('SourceState')!='Stored':
+        return {**result,'reason':'source_receipt_pending'}
+    if not all(isinstance(v,dict) for v in (receipt,before,after)):
+        return result
+    if (receipt.get('version')!=1 or receipt.get('original_bytes_matched') is not True
+            or not isinstance(case.get('RecordId'),str) or not case['RecordId'].strip()
+            or receipt.get('record_id')!=case['RecordId']):
+        return result
+    file_id=case.get('SourceFileId')
+    etag=receipt.get('etag')
+    if (not isinstance(file_id,str) or not file_id.strip()
+            or not isinstance(etag,str) or not etag.strip() or etag=='*'
+            or receipt.get('file_id')!=file_id):
+        return result
+    if any(v.get('id')!=file_id or v.get('etag')!=etag for v in (before,after)):
+        return {**result,'reason':'source_version_changed'}
+    size=receipt.get('size')
+    if (type(size) is not int or size<=0 or not isinstance(content,bytes) or len(content)!=size
+            or any(type(v.get('size')) is not int or v['size']!=size for v in (before,after))):
+        return {**result,'reason':'source_size_mismatch'}
+    return {**result,'ready':True,'reason':'source_version_verified',
+            'source_file_id':file_id,'source_etag':etag}
+
+
 def duplicate_key(supplier, invoice_number):
     """DUP-01: NFC/casefold; ignore whitespace, dash punctuation and periods.
 

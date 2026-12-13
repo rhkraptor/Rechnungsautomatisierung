@@ -4,6 +4,28 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Connected intake and native control path — 13 December 2026
+
+The controlled intake run passed: Get_attachment, Reserve_case, Create_source, Read_back, Verify_bytes, Save_source_receipt, Read_saved_receipt, Verify_saved_receipt and Intake_receipt succeeded. An expected missing-file probe was handled by the create-only-after-404 branch. Runtime was about 8.77 seconds. No extraction/archive action exists in that deployed definition. This is intake evidence, not full POC acceptance.
+
+`scripts/build_execution_control.py` prepares stopped native candidates, not tenant-certified deployment packages. `create_versioned_intake_flow` preserves the flattened intake but brackets binary equality with matching file metadata and persists a sourceReceipt inside RawJson while retaining other existing keys. The version/size/file identity receipt is read back before counting success. `source_version_readiness` brackets the subsequent worker read and can call `reserve_shared_version_source`. This proposed method depends on trusted authoritative connector reads and is explicitly not a cryptographic digest. No active source policy is silently replaced; use requires an approved binding and native metadata proof. Historical SHA checks and budgets are unchanged.
+
+`create_control_setup_flow` targets only a proposed INV-POC-Execution-Control list on an existing authorized site. LedgerKey is required, indexed and unique; LedgerJson is required plain multiline text. Only a genuine 404 permits creation; existing lists are read without repair. It never initializes a budget. `native_budget_actions` reads one configured ledger row, validates the authorization/caps, filters used service/case attempts, MERGEs with the exact captured ETag, then reads back the reservation. It offers no release, reset or retry, and no inference actions. Caller-side source gating is mandatory. The disabled manual diagnostic is restricted to diagnostic authorizations and must never target the real live-call ledger. Native conditional-update/concurrency proof remains outstanding.
+
+`create_readiness_flow` reads only the existing well-known archive folder through Outlook HttpRequest plus stored synthetic fixture/file-version metadata through SharePoint. No message bodies, mail movement, storage creation or AI calls are included. Direct Graph folder discovery returned 403; native connector discovery is still unproven.
+
+`scripts/deploy_execution_control.py` prepares by default, without authentication. A specifically approved apply creates/activates only a manual setup or readiness helper, reusing verified existing connection references and checking exact definition/state. Unknown existing definitions block without mutation; no permissions are granted. A setup helper needs a manual portal run before any list creation. Activation is not a passed native diagnostic.
+
+```powershell
+python -B scripts/build_execution_control.py
+python -B scripts/deploy_execution_control.py --config private/control/config.private.json --purpose readiness
+python -B scripts/deploy_execution_control.py --config private/control/config.private.json --purpose setup
+```
+
+140 offline tests passed. Both helper deployments and control creation require approval. No budget initialization, Azure compute, permissions, invoice-source changes, AI calls or mail moves are included in this first approval boundary.
+
+Connector contracts were checked against Microsoft's [SharePoint file metadata reference](https://learn.microsoft.com/en-us/connectors/sharepointonline/#get-file-metadata-using-path), [conditional list updates](https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-lists-and-list-items-with-rest) and [Outlook HTTP request operation](https://learn.microsoft.com/en-us/connectors/office365/#send-an-http-request). These references support the proposed mechanism; they do not prove tenant permissions or candidate execution.
+
 ## Offline source/budget/archive increment — 13 December 2026
 
 `prepare_source_digest` accepts an authoritative Stored case, matching file identity and equal nonempty original/stored bytes. It refuses conflicting hashes and returns only a SourceSHA256 patch; the caller must perform a versioned write/readback. The active flow does not compute or persist this hash yet.

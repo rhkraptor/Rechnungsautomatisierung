@@ -1,6 +1,16 @@
 # Public project status
 
-Report version: 1.9.0
+Report version: 1.10.0
+
+## Connected intake passed; native control candidates prepared
+
+The new controlled email triggered a successful live intake run. Attachment retrieval, case reservation, source creation, original/stored byte comparison, version-conditional register update, persisted receipt readback and the final success receipt all passed. Runtime was approximately 8.77 seconds. This proves the deployed intake slice, not Workflow 2 or full POC acceptance. No inference or archival actions exist in that slice.
+
+A proposed native source-verification alternative now records original-byte equality plus stable SharePoint file identity/version/size around the readback. The worker-side contract similarly brackets its read and joins the same atomic budget reservation. This is version continuity within the trusted service, not a SHA-256 claim; the digest-based path remains available and unchanged. Deployment of the alternative requires approval and native metadata proof, rather than a new compute resource by default.
+
+Prepared a separate execution-control list schema, a disabled create-if-404 setup helper, a native conditional budget-reservation fragment and an isolated disabled diagnostic. Budget initialization/reset is absent. Prepared metadata-only archive/source readiness checks through the existing connector types; direct Graph archive-folder discovery returned HTTP 403. The connector route is not yet tested. Safe deployment preparation is offline by default and preserves existing connection references; no helper was deployed or control list created in this increment.
+
+All 140 offline Python tests passed. Next approval gate: deploy the metadata-only readiness helper and the create-if-absent control setup helper on the already authorized site. No Azure resource, permission, budget initialization, inference or email move is included. Source-method activation, canonical budget initialization/proof, Workflow 2 and archival remain subsequent gates. Earlier pending-intake statements below are historical and superseded by this live result.
 
 ## Source, budget and archival implementation prepared
 

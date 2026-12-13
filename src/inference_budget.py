@@ -14,7 +14,7 @@ from copy import deepcopy
 import sqlite3
 import uuid
 
-from poc_contract import source_readiness
+from poc_contract import source_readiness, source_version_readiness
 
 
 class BudgetBlocked(Exception):
@@ -47,6 +47,27 @@ def reserve_shared_source(store, authorization, case, file_id, content, service,
     ready = source_readiness(case, file_id, content, completed_sources=completed_sources)
     if not ready['ready']:
         raise BudgetBlocked(ready['reason'])
+    return _reserve_shared(store, authorization, case['RecordId'],
+                           {'source_sha256':ready['source_sha256'],'source_file_id':file_id},
+                           service, completion_tokens)
+
+
+def reserve_shared_version_source(store, authorization, case, receipt, before,
+                                  content, after, service, *, completion_tokens=None):
+    """Native-version alternative; authoritative receipt/reads are mandatory.
+
+    Does not claim SHA integrity. This method requires an explicit deployment
+    decision to use version continuity; the existing digest path is unchanged.
+    """
+    ready=source_version_readiness(case,receipt,before,content,after)
+    if not ready['ready']:
+        raise BudgetBlocked(ready['reason'])
+    return _reserve_shared(store,authorization,case['RecordId'],
+                           {'source_file_id':ready['source_file_id'],'source_etag':ready['source_etag']},
+                           service,completion_tokens)
+
+
+def _reserve_shared(store, authorization, case_id, source, service, completion_tokens):
     if service not in ('di', 'gpt'):
         raise ValueError('unsupported_service')
     if service == 'gpt':
@@ -83,12 +104,11 @@ def reserve_shared_source(store, authorization, case, file_id, content, service,
     counts = {s: sum(a['service'] == s for a in attempts) for s in ('di', 'gpt')}
     if any(n > 5 for n in counts.values()):
         raise BudgetBlocked('shared_ledger_invalid')
-    if (case['RecordId'], service) in keys:
+    if (case_id, service) in keys:
         raise BudgetBlocked('case_service_attempt_consumed')
     if counts[service] >= 5:
         raise BudgetBlocked('service_attempt_budget_exhausted')
-    reservation = {'case_id': case['RecordId'], 'service': service,
-                   'source_sha256': ready['source_sha256'], 'source_file_id': file_id,
+    reservation = {'case_id': case_id, 'service': service, **source,
                    'completion_tokens': completion_tokens, 'reservation_id': str(uuid.uuid4()),
                    'reserved_utc': datetime.now(timezone.utc).isoformat()}
     attempts.append(reservation)

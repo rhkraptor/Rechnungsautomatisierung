@@ -112,8 +112,8 @@ def http(method, uri, body=None, after=None):
     return sp('HttpRequest', params, after)
 
 
-def create_setup_flow():
-    requests = register_requests()
+def create_setup_flow(*, requests=None, display_name='INV-POC-00-Register-Setup'):
+    requests = register_requests() if requests is None else requests
     create = {'Create_register':http('POST', '_api/web/lists', {
         '__metadata':{'type':'SP.List'}, **requests['create_list']})}
     previous = 'Create_register'
@@ -148,7 +148,7 @@ def create_setup_flow():
         'actions':{'Enabled':condition("@parameters('EnableSetup')",read,{
             'Setup_disabled':action('Compose','No register setup is enabled.')})}, 'outputs':{}}
     native_security(definition['actions'])
-    return {'properties':{'displayName':'INV-POC-00-Register-Setup','state':'Stopped',
+    return {'properties':{'displayName':display_name,'state':'Stopped',
         'definition':definition,'connectionReferences':{'shared_sharepointonline':{
             'id':'/providers/Microsoft.PowerApps/apis/shared_sharepointonline',
             'connectionName':'<existing-connection>','source':'Embedded'}}}}

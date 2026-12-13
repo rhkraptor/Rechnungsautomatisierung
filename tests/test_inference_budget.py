@@ -13,7 +13,7 @@ from threading import Lock, Barrier
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from inference_budget import BudgetBlocked, create_ledger, reserve_attempt, reserve_verified_source
-from inference_budget import shared_budget_document, reserve_shared_source
+from inference_budget import shared_budget_document, reserve_shared_source, reserve_shared_version_source
 
 
 class SharedBudgetTests(unittest.TestCase):
@@ -40,6 +40,19 @@ class SharedBudgetTests(unittest.TestCase):
         with self.assertRaisesRegex(BudgetBlocked,'case_service_attempt_consumed'):self.reserve('0')
         with self.assertRaisesRegex(BudgetBlocked,'service_attempt_budget_exhausted'):self.reserve('six')
         self.assertEqual(len(self.store.document['attempts']),10)
+    def test_native_version_gate_joins_same_durable_reservation_without_hash_claim(self):
+        case={'RecordId':'one','SourceState':'Stored','SourceFileId':'file'}
+        receipt={'version':1,'record_id':'one','file_id':'file','etag':'"v1"',
+                 'size':len(self.content),'original_bytes_matched':True}
+        meta={'id':'file','etag':'"v1"','size':len(self.content)}
+        with self.assertRaisesRegex(BudgetBlocked,'source_version_changed'):
+            reserve_shared_version_source(self.store,'synthetic',case,receipt,meta,
+                                          self.content,dict(meta,etag='"v2"'),'di')
+        self.assertEqual(self.store.version,0)
+        result=reserve_shared_version_source(self.store,'synthetic',case,receipt,meta,self.content,meta,'di')
+        self.assertTrue(result['reserved'])
+        self.assertNotIn('source_sha256',result)
+        with self.assertRaisesRegex(BudgetBlocked,'case_service_attempt_consumed'):self.reserve()
     def test_competing_workers_cannot_both_claim_same_version(self):
         original=self.store.read;barrier=Barrier(2)
         def read():
