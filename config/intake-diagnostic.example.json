@@ -6,6 +6,7 @@
   "source_site_url": "https://<tenant>.sharepoint.com/<existing-authorized-site-path>",
   "source_folder_path": "/<existing-operational-shared-folder>",
   "register_site_url": "https://<tenant>-my.sharepoint.com/personal/<authorized-list-owner>",
+  "register_id": "<verified-list-guid-from-settings>",
   "test_sender": "<authorized-synthetic-test-sender>",
   "connections": {
     "shared_office365": "<existing-outlook-connection-id>",

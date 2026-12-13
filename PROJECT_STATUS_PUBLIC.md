@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.7.2
+Report version: 1.7.3
+
+## Register binding and readback test prepared
+
+The operator supplied the actual list-settings URL; its list ID was saved privately and the site matched the previously selected register context. Supplied UI evidence confirms RecordId is required/unique and all three planned indexes exist. The direct Graph request for that exact list still returned 403, so no independent Graph schema proof is claimed.
+
+A stopped `INV-POC-90-Register-Check` candidate now verifies target-list identity, creates or reuses one labelled synthetic diagnostic row, reads it by numeric item ID and compares values through the working SharePoint connector. It never overwrites existing rows; ambiguous diagnostic matches fail closed. It changes no schema, permissions, invoice files, email or inference configuration. All 116 Python tests pass. No check helper was deployed or row created in this preparation. Specific helper/diagnostic-row approval is the next boundary; complete schema and tester access remain pending.
 
 ## Native register creation passed
 

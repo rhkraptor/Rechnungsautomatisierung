@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import json
 import tempfile
+import uuid
 import unittest
 from unittest.mock import patch
 from contextlib import redirect_stdout
@@ -24,6 +25,58 @@ def snapshot():
 
 
 class RegisterTests(unittest.TestCase):
+    def test_check_default_is_disabled_and_never_changes_schema_or_mail(self):
+        flow=setup.create_register_check_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableCheck']['defaultValue'])
+        operations=[]
+        def walk(actions):
+            for name,item in actions.items():
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                if item['type']=='OpenApiConnection':
+                    inputs=item['inputs'];operations.append(inputs['host']['operationId'])
+                    self.assertEqual(inputs['retryPolicy'],{'type':'none'})
+                    self.assertIn('secureData',item['runtimeConfiguration'])
+                    if inputs['host']['operationId']=='HttpRequest':
+                        self.assertEqual(inputs['parameters']['parameters/method'],'GET')
+                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+        walk(flow['definition']['actions'])
+        self.assertEqual(sorted(operations),sorted(['HttpRequest','HttpRequest','GetItems','PostItem','GetItem']))
+
+    def test_check_reuses_only_labelled_row_and_reads_numeric_item_id(self):
+        definition=setup.create_register_check_flow()['properties']['definition']
+        found={}
+        def walk(actions):
+            for name,item in actions.items():
+                found[name]=item
+                walk(item.get('actions',{}));walk(item.get('else',{}).get('actions',{}))
+        walk(definition['actions'])
+        self.assertEqual(found['Find_test_row']['inputs']['parameters']['$top'],2)
+        self.assertEqual(found['Find_test_row']['inputs']['parameters']['$filter'],"Title eq 'POC-REGISTER-CHECK'")
+        self.assertIn('Create_test_item',found['Create_or_reuse']['actions'])
+        self.assertNotIn('Create_test_item',str(found['One_existing_row']))
+        self.assertEqual(found['Ambiguous_test_rows']['type'],'Terminate')
+        self.assertEqual(found['Get_test_item']['inputs']['parameters']['id'],"@variables('TestItemId')")
+        self.assertIn("body('Create_test_item')?['ID']",str(found['New_item_id']))
+        self.assertIn("['RecordId']",found['Compare_test_row']['expression'])
+        self.assertEqual(found['Readback_mismatch']['inputs']['runStatus'],'Failed')
+        self.assertFalse(found['Register_check_receipt']['inputs']['complete_schema_verified'])
+
+    def test_check_private_binding_requires_a_valid_list_guid(self):
+        from deploy_register_setup import prepare_setup
+        config={'dataverse_url':'https://example.crm4.dynamics.com',
+                'source_site_url':'https://example.sharepoint.com/personal/synthetic',
+                'source_folder_path':'/Documents/synthetic',
+                'register_site_url':'https://example.sharepoint.com/personal/synthetic',
+                'register_id':str(uuid.uuid4()),'test_sender':'tester@example.test',
+                'connections':{'shared_office365':'synthetic-outlook','shared_sharepointonline':'synthetic-sharepoint'}}
+        doc=prepare_setup(config,purpose='check')
+        params=doc['properties']['definition']['parameters']
+        self.assertEqual(params['RegisterId']['defaultValue'],config['register_id'])
+        self.assertFalse(params['EnableCheck']['defaultValue'])
+        self.assertNotIn('AllowRegisterCreation',params)
+        with self.assertRaises(ValueError):
+            prepare_setup(dict(config,register_id='not-a-guid'),purpose='check')
     def test_setup_binding_uses_only_existing_sharepoint_connection_and_explicit_gates(self):
         from deploy_register_setup import prepare_setup
         config={'dataverse_url':'https://example.crm4.dynamics.com',
@@ -158,6 +211,7 @@ class DeploymentTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path=Path(self.temp.name)/'config.private.json'
         self.config={'dataverse_url':'https://example.crm4.dynamics.com',
+            'register_id':str(uuid.uuid4()),
             'environment_name':'synthetic-environment',
             'source_site_url':'https://example.sharepoint.com/personal/synthetic-source',
             'source_folder_path':'/Documents/synthetic',
@@ -173,6 +227,15 @@ class DeploymentTests(unittest.TestCase):
                     patch.object(deployment,'Dataverse') as client, redirect_stdout(StringIO()):
                 self.assertEqual(deployment.main(),expected)
                 client.assert_not_called()
+
+    def test_check_preparation_uses_separate_artifacts_and_no_cloud_calls(self):
+        import deploy_register_setup as deployment
+        with patch.object(sys,'argv',['test','--config',str(self.path),'--purpose','check']), \
+                patch.object(deployment,'Dataverse') as client,redirect_stdout(StringIO()):
+            self.assertEqual(deployment.main(),0)
+            client.assert_not_called()
+        self.assertTrue((self.path.parent/'register-check-clientdata.private.json').exists())
+        self.assertFalse((self.path.parent/'register-setup-state.private.json').exists())
 
     def test_deploy_saves_identity_before_create_and_active_rerun_does_not_duplicate(self):
         import deploy_register_setup as deployment
