@@ -4,6 +4,7 @@ Separate approval is required for control-list creation, source-method binding,
 canonical budget initialization, helper deployment and mail archival.
 """
 import json
+from copy import deepcopy
 from build_register_setup import create_setup_flow, field_xml
 from build_intake_flow import create_intake_storage_flow, sp, native_security, condition
 from build_cloud_flow import connector
@@ -111,6 +112,76 @@ def create_budget_diagnostic_flow():
             'connectionName':'<existing-connection>','source':'Embedded'}}}}
 
 
+def create_budget_proof_flow():
+    """One isolated row plus conditional/stale-write proof; separately approved.
+
+    Existing diagnostic rows are never reset or retried. No live authorization,
+    invoice, source file, inference or mailbox is changed by this candidate.
+    """
+    flow=create_budget_diagnostic_flow()
+    flow['properties']['displayName']='INV-POC-94-Budget-Proof'
+    definition=flow['properties']['definition'];params=definition['parameters']
+    del params['ControlListId'],params['BudgetItemId']
+    ref='diagnostic:conditional-update-v1'
+    for key,value in {'AuthorizationReference':ref,'CaseRecordId':'diagnostic-case',
+                      'Service':'di','SourceFileId':'diagnostic-file','SourceETag':'diagnostic-version'}.items():
+        params[key]['defaultValue']=value
+    base="_api/web/lists/getbytitle('INV-POC-Execution-Control')"
+    def http(uri,after=None):
+        return sp('HttpRequest',{'dataset':"@parameters('ControlSiteUrl')",'parameters/method':'GET',
+            'parameters/uri':uri,'parameters/headers':{'Accept':'application/json;odata=nometadata'}},after)
+    budget=native_budget_actions()
+    def bind(value):
+        if isinstance(value,str):
+            return value.replace("parameters('ControlListId')","body('Read_control')?['Id']").replace(
+                "parameters('BudgetItemId')","body('Create_diagnostic_row')?['ID']")
+        if isinstance(value,dict):return {k:bind(v) for k,v in value.items()}
+        if isinstance(value,list):return [bind(v) for v in value]
+        return value
+    budget=bind(budget)
+    success=budget['Budget_gate']['actions']
+    stale=deepcopy(success['Save_budget'])
+    stale['runAfter']={'Reservation_verified':['Succeeded']}
+    stale['inputs']['parameters']['parameters/body']='{"Title":"DIAGNOSTIC-STALE-WRITE-MUST-NOT-APPLY"}'
+    success['Stale_write']=stale
+    read_after=deepcopy(success['Read_reservation']);read_after['runAfter']={}
+    success['Stale_write_rejected']=condition("@equals(outputs('Stale_write')?['statusCode'],412)",{
+        'Read_after_stale':read_after,
+        'Durable_reservation_intact':condition(
+            "@equals(body('Read_after_stale')?['LedgerJson'],body('Read_reservation')?['LedgerJson'])",{
+                'Budget_proof_receipt':action('Compose',{'conditional_reservation_verified':True,
+                    'stale_write_rejected':True,'durable_readback_verified':True,
+                    'inference_calls':0,'live_budget_changed':False})},{
+                'Durable_state_changed':action('Terminate',{'runStatus':'Failed','runError':{
+                    'code':'diagnostic_durable_state_changed','message':'Inspect isolated diagnostic row; no inference.'}})},'Read_after_stale')},{
+        'Stale_write_not_rejected':action('Terminate',{'runStatus':'Failed','runError':{
+            'code':'stale_write_not_rejected','message':'Conditional-update proof failed; no live budget authorized.'}})},
+        'Stale_write',['Succeeded','Failed','TimedOut'])
+    seed={'version':1,'authorization':ref,'limits':{'di':5,'gpt':5},'attempts':[]}
+    first={
+        'Create_diagnostic_row':sp('PostItem',{'dataset':"@parameters('ControlSiteUrl')",
+            'table':"@body('Read_control')?['Id']",'item/Title':'DIAGNOSTIC-CAS-CONTROL',
+            'item/LedgerKey':'budget:'+ref,'item/LedgerJson':json.dumps(seed)}),
+        'Run_reservation':{'type':'Scope','actions':budget,'runAfter':{'Create_diagnostic_row':['Succeeded']}}}
+    controls={
+        'Read_control':http(base+'?$select=Id,Title,BaseTemplate'),
+        'Read_key_field':http(base+"/fields/getbyinternalnameortitle('LedgerKey')?$select=TypeAsString,Required,Indexed,EnforceUniqueValues",'Read_control'),
+        'Read_json_field':http(base+"/fields/getbyinternalnameortitle('LedgerJson')?$select=TypeAsString,Required",'Read_key_field'),
+        'Control_verified':condition("@and(equals(body('Read_control')?['Title'],'INV-POC-Execution-Control'),equals(body('Read_control')?['BaseTemplate'],100),equals(body('Read_key_field')?['TypeAsString'],'Text'),equals(body('Read_key_field')?['Required'],true),equals(body('Read_key_field')?['Indexed'],true),equals(body('Read_key_field')?['EnforceUniqueValues'],true),equals(body('Read_json_field')?['TypeAsString'],'Note'),equals(body('Read_json_field')?['Required'],true))",{
+            'Find_diagnostic':sp('GetItems',{'dataset':"@parameters('ControlSiteUrl')",'table':"@body('Read_control')?['Id']",
+                '$filter':"LedgerKey eq 'budget:"+ref+"'",'$top':2}),
+            'One_time_diagnostic':condition("@equals(length(body('Find_diagnostic')?['value']),0)",first,{
+                'Existing_diagnostic_retained':action('Compose',{'outcome':'existing_diagnostic_not_retried',
+                    'budget_proof_passed':False,'live_budget_changed':False})},'Find_diagnostic')},{
+            'Control_schema_mismatch':action('Terminate',{'runStatus':'Failed','runError':{
+                'code':'control_schema_mismatch','message':'No diagnostic row written.'}})},'Read_json_field')}
+    definition['actions']={'Enabled':condition(
+        "@and(parameters('EnableBudgetDiagnostic'),equals(parameters('AuthorizationReference'),'"+ref+"'),equals(parameters('CaseRecordId'),'diagnostic-case'),equals(parameters('Service'),'di'))",
+        controls,{'Disabled':action('Compose','No budget proof enabled.')})}
+    native_security(definition['actions'])
+    return flow
+
+
 def create_readiness_flow():
     """Stopped metadata-only probe using existing authorized connector types.
 
@@ -199,6 +270,7 @@ def main():
     write_json(folder/'control-setup-stopped.private.json',create_control_setup_flow())
     write_json(folder/'versioned-intake-stopped.private.json',create_versioned_intake_flow())
     write_json(folder/'budget-diagnostic-stopped.private.json',create_budget_diagnostic_flow())
+    write_json(folder/'budget-proof-stopped.private.json',create_budget_proof_flow())
     write_json(folder/'readiness-stopped.private.json',create_readiness_flow())
     print('Control/source candidates prepared privately; no cloud changes or budget initialization.')
 

@@ -4,6 +4,14 @@ The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition
 
 This enables controlled synthetic PDF intake, byte readback and per-attachment register receipts. Emails remain in place; no archival or DI/GPT actions exist in this deployed slice. No inference budget was consumed. A new email with subject `[POC-RECHNUNG] TC-11 INTAKE` and one synthetic PDF is now needed to verify actual connected execution. Deployment success is not a passed intake run or complete POC acceptance. Source digests, shared inference reservation, archival and Workflow 2 remain outstanding.
 
+## Native control readiness passed; budget proof candidate
+
+Both approved manual helpers passed. The existing archive folder is readable through Outlook HttpRequest and stored fixture metadata satisfies the identity/version/size gate. The setup helper created the separate execution-control list, added both fields and read back the schema. Original direct Graph 403 remains a client-route restriction, not evidence that the native connection is blocked.
+
+`create_budget_proof_flow` prepares a stopped one-time diagnostic, with explicit deployment purpose `budget-proof`. It checks list identity, required/indexed/unique text key and required Note payload, creates a labelled diagnostic row only when absent, then uses the existing native reservation fragment. After successful reservation/readback, a deliberately stale MERGE using the pre-reservation ETag must return 412. A fresh read must retain the saved ledger JSON. If the stale write unexpectedly succeeds, it touches only the diagnostic row's label and the proof fails; no live budget or invoice is involved. Subsequent runs with an existing diagnostic row report retained/no-retry, not a passed proof. No cleanup/reset is automatic. This is native conditional-update evidence to be collected, not yet a passed concurrent-worker test.
+
+141 offline tests passed. New helper deployment and creation of that single diagnostic row require approval. No real call-budget initialization, source-method activation, inference, email move, permission change, list alteration or Azure provisioning is included.
+
 ## Connected intake and native control path — 13 December 2026
 
 The controlled intake run passed: Get_attachment, Reserve_case, Create_source, Read_back, Verify_bytes, Save_source_receipt, Read_saved_receipt, Verify_saved_receipt and Intake_receipt succeeded. An expected missing-file probe was handled by the create-only-after-404 branch. Runtime was about 8.77 seconds. No extraction/archive action exists in that deployed definition. This is intake evidence, not full POC acceptance.

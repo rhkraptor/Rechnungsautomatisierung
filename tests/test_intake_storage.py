@@ -17,6 +17,7 @@ import deploy_execution_control as execution_control
 from build_intake_flow import create_intake_storage_flow, create_intake_archive_flow
 from build_execution_control import create_control_setup_flow, create_versioned_intake_flow, create_budget_diagnostic_flow
 from build_execution_control import create_readiness_flow
+from build_execution_control import create_budget_proof_flow
 from deploy_intake_diagnostic import prepare,RIGHTS,NAME
 from deploy_register_setup import prepare_setup
 from extract_invoice import Blocked
@@ -33,6 +34,33 @@ def config():
 
 
 class IntakeStorageTests(unittest.TestCase):
+    def test_budget_proof_is_one_time_diagnostic_with_expected_412_and_no_live_seed(self):
+        flow=create_budget_proof_flow()['properties']
+        self.assertEqual(flow['state'],'Stopped')
+        self.assertFalse(flow['definition']['parameters']['EnableBudgetDiagnostic']['defaultValue'])
+        found={}
+        def walk(actions,depth=1):
+            for name,item in actions.items():
+                found[name]=item
+                self.assertLessEqual(depth,8,name)
+                self.assertTrue(set(item.get('runAfter',{})).issubset(actions),name)
+                walk(item.get('actions',{}),depth+1);walk(item.get('else',{}).get('actions',{}),depth+1)
+        walk(flow['definition']['actions'])
+        self.assertIn('diagnostic:conditional-update-v1',flow['definition']['actions']['Enabled']['expression'])
+        row=found['Create_diagnostic_row']['inputs']['parameters']
+        self.assertEqual(row['item/LedgerKey'],'budget:diagnostic:conditional-update-v1')
+        self.assertNotIn('Create_diagnostic_row',found['One_time_diagnostic']['else']['actions'])
+        self.assertIn('412',found['Stale_write_rejected']['expression'])
+        headers=found['Stale_write']['inputs']['parameters']['parameters/headers']
+        self.assertIn('Read_budget',headers['IF-MATCH'])
+        self.assertNotEqual(headers['IF-MATCH'],'*')
+        self.assertEqual(found['Stale_write']['inputs']['retryPolicy'],{'type':'none'})
+        self.assertIn('Read_after_stale',found)
+        self.assertFalse(found['Budget_proof_receipt']['inputs']['live_budget_changed'])
+        content=json.dumps(flow)
+        self.assertNotIn('MoveV2',content)
+        self.assertNotIn('prebuilt-invoice',content)
+
     def test_control_apply_reads_back_exact_definition_and_rejects_unknown_helpers(self):
         document,name=execution_control.prepare_helper(self.config,'readiness',enabled=True)
         config=self.config
@@ -64,7 +92,7 @@ class IntakeStorageTests(unittest.TestCase):
     def test_control_preparation_has_no_auth_and_binds_only_existing_references(self):
         path=self.folder/'config.private.json';path.write_text(json.dumps(self.config))
         self.config['register_site_url']='https://example.sharepoint.com/personal/register'
-        for purpose in ('setup','readiness'):
+        for purpose in ('setup','readiness','budget-proof'):
             with patch.object(sys,'argv',['test','--config',str(path),'--purpose',purpose]),patch.object(execution_control,'Dataverse') as client,redirect_stdout(StringIO()):
                 self.assertEqual(execution_control.main(),0)
                 client.assert_not_called()

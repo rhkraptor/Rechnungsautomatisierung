@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.10.1
+Report version: 1.10.2
+
+## Native readiness and control creation passed
+
+The operator ran both approved helpers. Native archive-folder read, stored synthetic fixture lookup, file identity/version/size checks and Readiness_receipt all succeeded. The setup run handled an initial 404, created INV-POC-Execution-Control, added LedgerKey/LedgerJson and read back the field snapshot. This proves creation and native metadata availability; it does not prove a budget reservation, the complete field semantics or archival execution. No inference, live budget initialization or email movement occurred.
+
+A stopped INV-POC-94-Budget-Proof candidate now prepares the next isolated check. It verifies control identity and required key/JSON field properties, creates one labelled diagnostic row only when absent, reserves once using an exact row ETag, verifies persistence, deliberately submits a stale update and requires HTTP 412 plus unchanged reservation readback. An existing diagnostic row is retained without reset/retry. It contains no inference, invoice/source changes or mail actions. Deployment and diagnostic-row creation require specific approval; no live budget is seeded or consumed. All 141 offline Python tests passed. The approved intake flow remains unchanged; source-method activation, live budget binding and Workflow 2 remain outstanding.
 
 ## Approved control/readiness helpers deployed
 

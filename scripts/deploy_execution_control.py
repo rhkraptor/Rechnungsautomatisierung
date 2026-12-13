@@ -1,7 +1,8 @@
 """Prepare control helpers; only an explicitly approved apply deploys a helper.
 
-No inference, message moves, permission grants, budget seeds or Azure changes.
+No inference, message moves, permission grants, live budget seeds or Azure changes.
 Control setup needs a manual portal run after deployment to create the list.
+Budget proof requires separate approval for one isolated diagnostic row only.
 """
 import argparse
 from copy import deepcopy
@@ -9,11 +10,11 @@ import json
 from pathlib import Path
 import uuid
 from urllib.parse import quote
-from build_execution_control import create_control_setup_flow, create_readiness_flow
+from build_execution_control import create_control_setup_flow, create_readiness_flow, create_budget_proof_flow
 from deploy_intake_diagnostic import Dataverse, prepare
 from extract_invoice import ROOT, Blocked, write_json
 
-BUILDERS={'setup':create_control_setup_flow,'readiness':create_readiness_flow}
+BUILDERS={'setup':create_control_setup_flow,'readiness':create_readiness_flow,'budget-proof':create_budget_proof_flow}
 
 
 def prepare_helper(config,purpose,*,enabled=False):
@@ -24,8 +25,10 @@ def prepare_helper(config,purpose,*,enabled=False):
     values={'RegisterSiteUrl':config['register_site_url'],'SourceSiteUrl':config['source_site_url']}
     if purpose=='readiness':
         values.update(RegisterId=str(uuid.UUID(config['register_id'])),EnableReadiness=bool(enabled))
-    else:
+    elif purpose=='setup':
         values.update(EnableSetup=bool(enabled),AllowRegisterCreation=bool(enabled))
+    else:
+        values.update(ControlSiteUrl=config['register_site_url'],EnableBudgetDiagnostic=bool(enabled))
     for key,value in values.items():
         if key in definition['parameters']:definition['parameters'][key]['defaultValue']=value
     def authenticate(actions):
