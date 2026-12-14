@@ -79,6 +79,8 @@
 !/tests/test_intake_storage.py
 !/tests/test_ai_transport.py
 !/tests/test_workflow2_response.py
+!/tests/check_connector_runtime.py
+!/tests/connector_runtime_harness.cs
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html
@@ -91,6 +93,7 @@
 !/powerautomate/
 /powerautomate/*
 !/powerautomate/README.md
+!/powerautomate/refinement-script.template.cs
 
 # Defense in depth, including future allowlist edits.
 AGENTS.md

@@ -11,6 +11,24 @@ from extract_invoice import Blocked
 
 
 class TransportTests(unittest.TestCase):
+    def test_runtime_hook_is_bound_to_refinement_and_swagger_response_uses_nullable_types(self):
+        result=prepare(self.config())
+        self.assertEqual(result['api_properties']['properties']['scriptOperations'],['RefineInvoice'])
+        source=result['script']
+        self.assertNotIn('@@',source)
+        self.assertIn('public class Script : ScriptBase',source)
+        self.assertEqual(source.count('this.Context.SendAsync('),1)
+        self.assertNotIn('HttpClient',source)
+        self.assertNotIn('Context.Logger',source)
+        response=result['api_definition']['paths']['/openai/v1/chat/completions']['post']['responses']['200']['schema']
+        self.assertIn('validatedFields',response['required'])
+        value=response['properties']['validatedFields']['properties']['DueDate']['properties']['value']
+        self.assertEqual(value['type'],'string')
+        self.assertTrue(value['x-nullable'])
+        # The model's own strict JSON Schema remains unchanged.
+        request=build_poc_payload('source','synthetic-deployment')
+        self.assertEqual(request['response_format']['json_schema']['schema']['properties']['DueDate']['properties']['value']['type'],['string','null'])
+
     def config(self):return {'di_endpoint':'https://synthetic.cognitiveservices.azure.com',
         'llm_endpoint':'https://synthetic.openai.azure.com','deployment':'synthetic-deployment'}
     def test_connector_is_one_fixed_https_route_and_key_is_only_a_secure_connection_parameter(self):

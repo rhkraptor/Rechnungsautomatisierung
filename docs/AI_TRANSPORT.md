@@ -12,6 +12,12 @@ OpenAPI schema constraints alone do not prove source grounding, field correctnes
 
 ## Reproducible preparation
 
+The prepared connector now includes a materialized C# ScriptBase runtime hook. It compares the request with the exact source-only gross contract and bound HTTPS route before its single explicit backend send. It validates response model, finish/refusal/tool-call state, usage/cap, strict field keys, exact source evidence and supported text/date/gross values. Failure returns an existing extraction-error status with a predefined reason; successful grounding still does not establish semantic correctness, duplicate clearance, payment approval or filing. Its hosted ScriptBase/JSON-library behavior remains unverified.
+
+The generator pins the returned model to the verified snapshot `gpt-5-mini-2025-08-07`; a changed model must fail closed pending deliberate review. It emits `script.private.csx` beside the definitions, and `scriptOperations` binds only RefineInvoice. The Swagger response describes checked fields/values/status, not unchecked raw choices. Nullable Swagger fields use x-nullable; the embedded model JSON Schema retains its original null unions. No second route, new compute resource or secret file is introduced.
+
+Local verification uses the already installed .NET SDK and a trusted existing Newtonsoft.Json DLL with a fake backend. `tests/check_connector_runtime.py --newtonsoft-dll <existing-DLL-path>` keeps build outputs, NuGet source configuration and caches private; package sources are cleared, with no tool/package installation. Twenty-four runtime cases passed with zero network calls. This is local SDK compilation/logic evidence, not .NET Standard 2.0 hosted compatibility, tenant compilation, license/DLP acceptance or underlying retry/redirect proof. The separate Python suite has 165 passing tests.
+
 `scripts/build_ai_transport.py` accepts a private JSON file with exactly `di_endpoint`, `llm_endpoint` and `deployment`. Trusted HTTPS origins are validated before artifacts are written; credentials/extra configuration keys are rejected. The configuration and generated host-bound definitions stay private because endpoint/deployment names are resource identifiers.
 
 ```powershell
@@ -23,10 +29,12 @@ Outputs are `api_definition.private.json`, `api_properties.private.json`, guarde
 The installed PAC supports custom connector creation. The following is a reference command for a separately approved deployment, not a command executed by the builder:
 
 ```powershell
-pac connector create --environment <verified-Dataverse-URL> --api-definition-file private/ai-transport/api_definition.private.json --api-properties-file private/ai-transport/api_properties.private.json
+pac connector create --environment <verified-Dataverse-URL> --api-definition-file private/ai-transport/api_definition.private.json --api-properties-file private/ai-transport/api_properties.private.json --script-file private/ai-transport/script.private.csx
 ```
 
 Use the authenticated Dataverse URL or GUID accepted by PAC, not a display/environment-name string. First inspect existing connector inventory and prevent duplicate creation. Do not retry an uncertain create blindly. Creating a definition is not creating a credentialled connection, granting a license, confirming tenant DLP policies, binding an action or performing inference.
+
+PAC connector list shows solution-aware connectors only; absence from that list does not prove that no matching standalone connector exists. Resolve inventory completeness through supported management access before any create; do not use absence alone as a create-if-missing guard.
 
 ## Runtime boundaries
 
@@ -47,3 +55,5 @@ Read-only discovery reconfirmed the existing DI F0 resource and one provisioned 
 151 offline Python tests passed, including HTTPS/host/path/credential rejection, fixed route/key-parameter handling, request-cap/schema/prompt tampering and source/reservation prerequisites. No native custom-connector schema validation, credential test, license/DLP acceptance, underlying retry/redirect behavior or live inference is proven. Approval, secure connection setup, native proof and successful source backfill/preflight remain required; budgets have not been consumed by this preparation.
 
 References: [Microsoft custom connector OpenAPI requirements](https://learn.microsoft.com/en-us/connectors/custom-connectors/define-openapi-definition), [PAC connector commands](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/connector), [Document Intelligence connector operation](https://learn.microsoft.com/en-us/connectors/formrecognizer/), [Azure OpenAI connector reference](https://learn.microsoft.com/en-us/connectors/azureopenai/). These support the proposed interfaces, not successful execution in the project's tenant.
+
+Runtime hook reference: [Microsoft custom connector code](https://learn.microsoft.com/en-us/connectors/custom-connectors/write-code). Current documentation specifies the ScriptBase/Context.SendAsync contract and a two-minute hosted script limit; local code uses only the listed namespaces. Actual hosted limits/libraries and forwarding behavior still need tenant proof.

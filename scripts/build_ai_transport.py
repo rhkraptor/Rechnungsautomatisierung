@@ -65,6 +65,31 @@ def refinement_connector(endpoint,deployment):
     return {'api_definition':definition,'api_properties':properties}
 
 
+def refinement_script(endpoint,deployment):
+    """Materialize the documented connector runtime hook without any secrets."""
+    endpoint=validate_endpoint(endpoint);checked_deployment(deployment)
+    template=(ROOT/'powerautomate'/'refinement-script.template.cs').read_text(encoding='utf-8')
+    expected=json.dumps(build_poc_payload('source',deployment),ensure_ascii=True,separators=(',',':'))
+    replacements={'@@HOST@@':json.dumps(urlsplit(endpoint).hostname),
+                  '@@RETURNED_MODEL@@':json.dumps('gpt-5-mini-2025-08-07'),
+                  '@@REQUEST@@':'@"'+expected.replace('"','""')+'"'}
+    for key,value in replacements.items():template=template.replace(key,value)
+    return template
+
+
+def swagger_response_schema(value):
+    """Swagger 2 uses x-nullable, unlike the embedded model's JSON Schema."""
+    if isinstance(value,list):return [swagger_response_schema(item) for item in value]
+    if not isinstance(value,dict):return value
+    result={key:swagger_response_schema(item) for key,item in value.items()}
+    kind=result.get('type')
+    if isinstance(kind,list):
+        if len(kind)!=2 or 'null' not in kind:raise Blocked('unsupported_swagger_union')
+        result['type']=next(item for item in kind if item!='null')
+        result['x-nullable']=True
+    return result
+
+
 def validate_refinement_request(payload,deployment):
     """Offline exact request check; custom schema alone is not business validation."""
     try:
@@ -93,8 +118,19 @@ def prepare(config):
     allowed={'di_endpoint','llm_endpoint','deployment'}
     if set(config)!=allowed:raise Blocked('transport_configuration_keys_invalid')
     valid_endpoint(config['di_endpoint']);validate_endpoint(config['llm_endpoint'])
-    return {**refinement_connector(config['llm_endpoint'],config['deployment']),
-            'fragments':transport_fragments(config['deployment'])}
+    result={**refinement_connector(config['llm_endpoint'],config['deployment']),
+            'fragments':transport_fragments(config['deployment']),
+            'script':refinement_script(config['llm_endpoint'],config['deployment'])}
+    result['api_properties']['properties']['scriptOperations']=['RefineInvoice']
+    # Native runtime hook returns grounded values, not the unchecked raw message.
+    result['api_definition']['paths']['/openai/v1/chat/completions']['post']['responses']['200']['schema']={
+        'type':'object','required':['validatedFields','values','source_grounding_validated','ProcessingStatus','automatic_approval'],
+        'properties':{'model':{'type':'string'},'usage':{'type':'object'},
+            'validatedFields':swagger_response_schema(build_poc_payload('source',config['deployment'])['response_format']['json_schema']['schema']),
+            'values':{'type':'object','additionalProperties':True},
+            'source_grounding_validated':{'type':'boolean'},'ProcessingStatus':{'type':'string'},
+            'automatic_approval':{'type':'boolean'},'filing_completed':{'type':'boolean'}}}
+    return result
 
 
 def main():
@@ -106,7 +142,9 @@ def main():
     if not path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_transport_configuration_required')
     result=prepare(json.loads(path.read_text(encoding='utf-8-sig')))
     folder=path.parent
-    for key,value in result.items():write_json(folder/(key+'.private.json'),value)
+    for key,value in result.items():
+        if key=='script':(folder/'script.private.csx').write_text(value,encoding='utf-8')
+        else:write_json(folder/(key+'.private.json'),value)
     write_json(folder/'transport-report.private.json',{'status':'prepared_not_deployed',
         'cloud_changes':0,'model_calls':0,'keys_read':0,'credentials_persisted':False,
         'di_page_scope':'first_page_as_historical_experiments','canonical_guards_required':True,

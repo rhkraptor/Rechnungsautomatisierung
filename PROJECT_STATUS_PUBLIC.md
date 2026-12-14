@@ -1,6 +1,12 @@
 # Public project status
 
-Report version: 1.13.0
+Report version: 1.14.0
+
+## Connector runtime validation implemented and tested locally
+
+Prepared the documented custom-connector C# runtime hook, retaining one bound HTTPS refinement route and secure connection-key declaration. It enforces the exact gross-only request before its single explicit backend send, then checks response model/finish/usage/schema/source evidence and values. It returns checked fields and existing processing statuses without granting approval, clearing duplicates or filing. No new Azure compute resource is required by this proposed route. Hosted connector deployment, compilation/library compatibility, credentials, licensing/DLP and runtime behavior are not proven.
+
+The actual generated script compiled with the installed local .NET SDK and existing JSON library; 24 fake-backend runtime cases passed with zero network calls. The separate 165-test Python suite passed. Materialized definitions/script and all local build/cache artifacts are private. PAC supports supplying the script file; no connector/connection was registered, credentials read, source/helper rerun, budget consumed or mail moved. PAC inventory is limited to solution-aware connectors; its empty/missing-name result alone is not a complete absence proof. Full Workflow 2/native acceptance remains open.
 
 ## Response handling and versioned archival prepared offline
 
