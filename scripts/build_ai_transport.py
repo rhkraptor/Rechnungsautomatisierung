@@ -129,7 +129,8 @@ def prepare(config):
             'validatedFields':swagger_response_schema(build_poc_payload('source',config['deployment'])['response_format']['json_schema']['schema']),
             'values':{'type':'object','additionalProperties':True},
             'source_grounding_validated':{'type':'boolean'},'ProcessingStatus':{'type':'string'},
-            'automatic_approval':{'type':'boolean'},'filing_completed':{'type':'boolean'}}}
+            'automatic_approval':{'type':'boolean'},'manual_review_required':{'type':'boolean'},
+            'semantic_assignment_verified':{'type':'boolean'},'filing_completed':{'type':'boolean'}}}
     return result
 
 

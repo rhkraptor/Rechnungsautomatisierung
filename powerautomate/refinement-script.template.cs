@@ -73,9 +73,9 @@ public class Script : ScriptBase
     }
     private HttpResponseMessage Rejected(string reason)
     {
-        var response = new HttpResponseMessage(HttpStatusCode.UnprocessableEntity);
+        var response = new HttpResponseMessage((HttpStatusCode)422);
         response.Content = CreateJsonContent(new JObject { ["reason"] = reason,
-            ["ProcessingStatus"] = "Datenextraktion fehlgeschlagen", ["automatic_approval"] = false }.ToString(Formatting.None));
+            ["ProcessingStatus"] = "Datenextraktion fehlgeschlagen", ["automatic_approval"] = false }.ToString(Newtonsoft.Json.Formatting.None));
         return response;
     }
 
@@ -184,9 +184,10 @@ public class Script : ScriptBase
                 var result = new JObject { ["model"] = ExpectedModel, ["usage"] = usage.DeepClone(),
                     ["validatedFields"] = fields, ["values"] = values, ["source_grounding_validated"] = true,
                     ["ProcessingStatus"] = requiredMissing ? "Pflichtfelder fehlen" : "Pflichtfelder geprüft",
-                    ["automatic_approval"] = false, ["manual_review_required"] = true, ["filing_completed"] = false };
+                    ["automatic_approval"] = false, ["manual_review_required"] = true,
+                    ["semantic_assignment_verified"] = false, ["filing_completed"] = false };
                 var success = new HttpResponseMessage(HttpStatusCode.OK);
-                success.Content = CreateJsonContent(result.ToString(Formatting.None));
+                success.Content = CreateJsonContent(result.ToString(Newtonsoft.Json.Formatting.None));
                 return success;
             }
             catch (Exception) { return Rejected("refinement_schema_or_source_grounding_invalid"); }

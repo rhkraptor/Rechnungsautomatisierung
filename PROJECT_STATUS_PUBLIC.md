@@ -1,6 +1,14 @@
 # Public project status
 
-Report version: 1.14.0
+Report version: 1.15.0
+
+## Approved connector registration verified
+
+Registered the reviewed refinement connector/runtime hook in the verified university environment via PAC. Exact Dataverse readback passed for definition, host, path, runtime code, operation binding and securestring connection declaration; a separate PAC download matched definition/code. This proves registration, not a connected invoice or inference run. No Azure resource, flow, permission, source file, register row or mail was changed, and no model call or key read occurred.
+
+The first hosted compile was definitely rejected with a JSON/XML Formatting type collision despite PAC exit code 0. No partial artifact was found in the complete accessible platform connector inventory or Dataverse table. Preserved that failure, reproduced it locally with hosted XML imports, qualified the type and made one controlled corrected registration attempt. Also corrected a .NET Standard 2.0 enum compatibility issue identified during architecture review. All 165 Python tests and 33 local fake-backend runtime cases pass, including exact response values and no-leak failures. Source grounding does not establish semantic field assignment; the response explicitly requires manual review and disables automatic approval/filing.
+
+Read-only connection discovery found no existing DI/refinement connections. The installed PAC connection-create command supports a service-principal client-secret interface, not the required API-key form. Prepared private authenticated-portal instructions using verified resource endpoints and secure connection fields; no secret files, key arguments, new app registration or undocumented mutation route were used. Operator must create the two encrypted connections in the portal before bindings can be read back. Source receipt diagnostic remains deferred, archival off and the original inference allowance unchanged. Full POC remains open.
 
 ## Connector runtime validation implemented and tested locally
 

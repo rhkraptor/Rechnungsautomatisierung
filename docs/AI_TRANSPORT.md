@@ -1,6 +1,16 @@
 # Native AI transport preparation
 
-Status: prepared offline, not deployed or natively validated. The existing source backfill/preflight blocker still prevents progressing to live inference. The current allowance remains five DI analyses and five GPT refinements, at most 1,024 completion tokens per refinement, no automatic retries.
+Status: connector definition/runtime hook registered after explicit approval and exact readback verified. Native credentialled DI/GPT connections, source preflight and inference remain unproven. The current allowance remains five DI analyses and five GPT refinements, at most 1,024 completion tokens per refinement, no automatic retries.
+
+## Registration evidence and secure connection boundary
+
+PAC initially returned exit code 0 with CustomScriptProvisioningFailed/CS0104: the hosted imports made Formatting ambiguous between XML and JSON. Complete accessible platform inventory and Dataverse readback showed no partial registration. The corrected package uses fully qualified Newtonsoft.Json.Formatting.None and a .NET Standard 2.0-compatible integer HTTP status. One deliberate corrected registration succeeded; failed attempt/evidence were preserved, not silently retried. Exact Dataverse definition/code/host/path/security/hook equality and independent PAC download passed. Publisher metadata/empty policy-list differences in exported properties do not alter the verified control fields.
+
+165 Python tests and 33 actual-script fake-backend runtime cases passed. The local harness now reproduces the hosted XML imports and compares complete response objects, boundaries, nulls and failure envelopes. Source-grounded data can still be semantically misassigned (for example a net amount as gross); successful output explicitly reports semantic_assignment_verified false, manual_review_required true and automatic approval/filing false. This must not be interpreted as a complete invoice acceptance decision.
+
+Connection discovery found no DI/refinement connections. Verified native DI connection declarations use API Key with api_key securestring and siteUrl endpoint; the alternative OAuth connection is a different sharing/authentication mode, not a silent substitute. Existing installed PAC connection create requires tenant/application/client-secret arguments and is not an API-key setup route. Private instructions point to authenticated native forms and verified existing Azure resources; credentials are not read, logged or written locally. No new application identity or undocumented connection-write route is introduced. Connection creation/status/readback, license/DLP, source/reservation activation and live behavior remain open.
+
+The preparation notes below retain historical local-only findings. The registration evidence above supersedes their earlier undeployed status.
 
 ## Proposed connections
 

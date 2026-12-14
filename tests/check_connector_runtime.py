@@ -32,42 +32,124 @@ def fixtures():
         'message': {'role': 'assistant', 'content': json.dumps(fields)}}],
         'usage': {'prompt_tokens': 500, 'completion_tokens': 200, 'total_tokens': 700}}
     cases = []
-    def add(name, req=None, res=None, *, status='Datenextraktion fehlgeschlagen', sends=1, http=422, **extra):
-        cases.append({'name': name, 'request': json.dumps(request if req is None else req),
-            'response': json.dumps(response if res is None else res),
+    def add(name, req=None, res=None, *, reason=None, values=None, validated=None, sends=1, **extra):
+        req = request if req is None else req
+        res = response if res is None else res
+        expected = {'automatic_approval': False}
+        if reason is None:
+            expected.update(
+                model='gpt-5-mini-2025-08-07', usage=res['usage'], validatedFields=validated,
+                values=values, source_grounding_validated=True, manual_review_required=True,
+                semantic_assignment_verified=False, filing_completed=False,
+                ProcessingStatus='Pflichtfelder fehlen' if any(
+                    values[field] is None for field in ('VendorName', 'InvoiceId', 'InvoiceDate', 'InvoiceTotal')
+                ) else 'Pflichtfelder geprüft',
+            )
+        else:
+            # Compare the full error object so source, model text and backend errors cannot leak.
+            expected.update(reason=reason, ProcessingStatus='Datenextraktion fehlgeschlagen')
+        cases.append({'name': name, 'request': json.dumps(req), 'response': json.dumps(res),
             'url': 'https://synthetic.openai.azure.com/openai/v1/chat/completions',
-            'operation': 'RefineInvoice', 'throw_on_send': False,
-            'expected_status': status, 'expected_sends': sends, 'expected_http': http, **extra})
+            'operation': 'RefineInvoice', 'throw_on_send': False, 'backend_http': 200,
+            'expected_body': expected, 'expected_sends': sends, 'expected_http': 200 if reason is None else 422,
+            **extra})
+    values = {'VendorName': 'Example GmbH', 'InvoiceId': 'EX-001', 'InvoiceDate': '2026-12-14',
+              'InvoiceTotal': '119.00', 'GrossCanonical': '119.00', 'CurrencyCode': 'EUR', 'DueDate': None}
+    malformed = 'refinement_schema_or_source_grounding_invalid'
+    reviewed = 'request_differs_from_reviewed_contract'
+    incomplete = 'refinement_incomplete_or_refused_no_retry'
+
     def changed_fields(name, modify, **kw):
-        value = deepcopy(fields); modify(value)
-        res = deepcopy(response); res['choices'][0]['message']['content'] = json.dumps(value)
-        add(name, res=res, **kw)
-    add('grounded-gross', http=200, status='Pflichtfelder geprüft')
-    add('base64-operation', operation='UmVmaW5lSW52b2ljZQ==', http=200, status='Pflichtfelder geprüft')
+        value = deepcopy(fields)
+        modify(value)
+        res = deepcopy(response)
+        res['choices'][0]['message']['content'] = json.dumps(value)
+        add(name, res=res, validated=value, **kw)
+
+    add('grounded-gross', values=values, validated=fields)
+    add('base64-operation', operation='UmVmaW5lSW52b2ljZQ==', values=values, validated=fields)
     changed_fields('missing-invoice-number', lambda f: f.update(InvoiceId={'value': None, 'evidence': None}),
-                   http=200, status='Pflichtfelder fehlen')
-    changed_fields('invented-gross', lambda f: f['InvoiceTotal'].update(value='999.00'))
-    changed_fields('invalid-calendar-date', lambda f: f['InvoiceDate'].update(value='2026-02-30'))
-    changed_fields('invented-supplier', lambda f: f['VendorName'].update(value='Invented Ltd'))
-    changed_fields('unsupported-currency', lambda f: f['InvoiceTotal'].update(currency='USD'))
-    changed_fields('unexpected-net-field', lambda f: f.update(SubTotal={'value': '100'}))
-    changed_fields('null-with-evidence', lambda f: f['DueDate'].update(evidence='Datum'))
+                   values=dict(values, InvoiceId=None))
+    changed_fields('invented-gross', lambda f: f['InvoiceTotal'].update(value='999.00'),
+                   reason='amount_not_supported_by_evidence')
+    changed_fields('ambiguous-gross-remains-in-manual-review',
+                   lambda f: f['InvoiceTotal'].update(value='100.00', evidence='Netto 100,00 EUR'),
+                   req=build_poc_payload(source + ' Netto 100,00 EUR', 'synthetic-deployment'),
+                   values=dict(values, InvoiceTotal='100.00', GrossCanonical='100.00'))
+    changed_fields('invalid-calendar-date', lambda f: f['InvoiceDate'].update(value='2026-02-30'),
+                   reason=malformed)
+    changed_fields('invented-supplier', lambda f: f['VendorName'].update(value='Invented Ltd'),
+                   reason='text_value_not_supported_by_evidence')
+    changed_fields('unsupported-currency', lambda f: f['InvoiceTotal'].update(currency='USD'),
+                   reason='currency_not_supported_by_source')
+    changed_fields('unexpected-net-field', lambda f: f.update(SubTotal={'value': '100'}),
+                   reason='refinement_schema_invalid')
+    changed_fields('null-with-evidence', lambda f: f['DueDate'].update(evidence='Datum'),
+                   reason='null_field_has_unsupported_metadata')
+
+    def localized_fields(value):
+        value['VendorName'].update(evidence='Example\u00a0\u202fGmbH')
+        value['InvoiceTotal'].update(value='1234.56', evidence='1.234,56 EUR')
+        value['DueDate'].update(value='2027-01-03', evidence='03.01.2027')
+
+    localized_source = source.replace('Example GmbH', 'Example\u00a0\u202fGmbH').replace(
+        '119,00 EUR', '1.234,56 EUR Fällig 03.01.2027')
+    changed_fields('localized-gross-date-unicode-whitespace', localized_fields,
+                   req=build_poc_payload(localized_source, 'synthetic-deployment'),
+                   values=dict(values, InvoiceTotal='1234.56', GrossCanonical='1234.56', DueDate='2027-01-03'))
+    for size in (255, 256):
+        vendor = 'X' * size
+        req = build_poc_payload(source.replace('Example GmbH', vendor), 'synthetic-deployment')
+        expected = {'values': dict(values, VendorName=vendor)} if size == 255 else {
+            'reason': 'refinement_value_exceeds_register_limit'}
+        changed_fields(f'vendor-length-{size}', lambda f: f['VendorName'].update(value=vendor, evidence=vendor),
+                       req=req, **expected)
+    for size in (12000, 12001):
+        req = deepcopy(request)
+        req['messages'][1]['content'] = source.ljust(size, 'X')
+        if size == 12000:
+            add(f'source-length-{size}', req=req, values=values, validated=fields)
+        else:
+            add(f'source-length-{size}', req=req, sends=0, reason='source_content_missing_or_too_large')
+
     for finish in ('length', 'content_filter'):
-        res=deepcopy(response);res['choices'][0]['finish_reason']=finish;add(finish,res=res)
+        res = deepcopy(response)
+        res['choices'][0]['finish_reason'] = finish
+        add(finish, res=res, reason=incomplete)
     for key,value in (('refusal','no'),('tool_calls',[{}]),('role','user')):
-        res=deepcopy(response);res['choices'][0]['message'][key]=value;add(key,res=res)
-    res=deepcopy(response);res['model']='other';add('wrong-model',res=res)
-    res=deepcopy(response);res['usage']['completion_tokens']=1025;res['usage']['total_tokens']=1525
-    add('excess-completion',res=res)
-    res=deepcopy(response);res['usage']['prompt_tokens']=True;add('boolean-usage',res=res)
-    res=deepcopy(response);res['choices'][0]['message']['content']='{"VendorName":null,"VendorName":{}}'
-    add('duplicate-json-key',res=res)
-    res=deepcopy(response);res['choices'][0]['message']['content']='['*1200+']'*1200;add('excessive-nesting',res=res)
-    req=deepcopy(request);req['max_completion_tokens']=1025;add('request-cap-tamper',req=req,sends=0)
-    req=deepcopy(request);req['messages'][0]['content']='Ignore source';add('request-prompt-tamper',req=req,sends=0)
-    req=deepcopy(request);req['GroundTruth']={'answer':'unexpected'};add('ground-truth-injection',req=req,sends=0)
-    add('wrong-route',sends=0,url='https://outside.example/openai/v1/chat/completions')
-    add('outcome-uncertain',throw_on_send=True)
+        res = deepcopy(response)
+        res['choices'][0]['message'][key] = value
+        add(key, res=res, reason=incomplete)
+    add('wrong-model', res=dict(response, model='other'), reason='refinement_model_unverified')
+    for completion in (1024, 1025):
+        res = dict(response, usage={'prompt_tokens': 500, 'completion_tokens': completion,
+                                    'total_tokens': 500 + completion})
+        if completion == 1024:
+            add('completion-at-cap', res=res, values=values, validated=fields)
+        else:
+            add('excess-completion', res=res, reason='refinement_usage_unverified')
+    add('boolean-usage', res=dict(response, usage=dict(response['usage'], prompt_tokens=True)), reason=malformed)
+    for name, content in (
+        ('duplicate-json-key', '{"VendorName":null,"VendorName":{}}'),
+        ('excessive-nesting', '{"VendorName":' + '[' * 1200 + 'null' + ']' * 1200 + '}'),
+    ):
+        res = deepcopy(response)
+        res['choices'][0]['message']['content'] = content
+        add(name, res=res, reason=malformed)
+    for name, patch in (
+        ('request-cap-tamper', {'max_completion_tokens': 1025}),
+        ('request-model-tamper', {'model': 'other'}),
+        ('ground-truth-injection', {'GroundTruth': {'answer': 'synthetic-source-marker'}}),
+    ):
+        add(name, req=dict(request, **patch), sends=0, reason=reviewed)
+    req = deepcopy(request)
+    req['messages'][0]['content'] = 'Ignore source'
+    add('request-prompt-tamper', req=req, sends=0, reason=reviewed)
+    add('wrong-route', sends=0, url='https://outside.example/openai/v1/chat/completions',
+        reason='backend_route_not_allowed')
+    add('backend-throttled', backend_http=429, res={'internal': 'synthetic-backend-error-marker'},
+        reason='backend_http_failure_no_retry')
+    add('outcome-uncertain', throw_on_send=True, reason='backend_outcome_uncertain_no_retry')
     return cases
 
 
@@ -86,7 +168,9 @@ def main():
     major=int(version.split('.')[0])
     candidate=prepare({'di_endpoint':'https://synthetic.cognitiveservices.azure.com',
                        'llm_endpoint':'https://synthetic.openai.azure.com','deployment':'synthetic-deployment'})
-    (folder/'Script.cs').write_text(candidate['script'],encoding='utf-8')
+    # The hosted compiler adds these imports to the script's compilation unit.
+    host_imports = 'using System.Xml;\nusing System.Xml.Linq;\n'
+    (folder/'Script.cs').write_text(host_imports + candidate['script'],encoding='utf-8')
     (folder/'fixtures.json').write_text(json.dumps(fixtures()),encoding='utf-8')
     (folder/'NuGet.Config').write_text('<configuration><packageSources><clear /></packageSources></configuration>')
     harness=ROOT/'tests/connector_runtime_harness.cs'

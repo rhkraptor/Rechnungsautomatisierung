@@ -20,8 +20,13 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(source.count('this.Context.SendAsync('),1)
         self.assertNotIn('HttpClient',source)
         self.assertNotIn('Context.Logger',source)
+        self.assertNotIn('HttpStatusCode.UnprocessableEntity',source)
+        self.assertIn('(HttpStatusCode)422',source)
+        self.assertIn('Newtonsoft.Json.Formatting.None',source)
         response=result['api_definition']['paths']['/openai/v1/chat/completions']['post']['responses']['200']['schema']
         self.assertIn('validatedFields',response['required'])
+        self.assertIn('manual_review_required',response['properties'])
+        self.assertIn('semantic_assignment_verified',response['properties'])
         value=response['properties']['validatedFields']['properties']['DueDate']['properties']['value']
         self.assertEqual(value['type'],'string')
         self.assertTrue(value['x-nullable'])
