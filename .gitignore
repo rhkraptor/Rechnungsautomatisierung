@@ -37,6 +37,7 @@
 !/scripts/build_execution_control.py
 !/scripts/build_workflow2.py
 !/scripts/build_ai_transport.py
+!/scripts/interpret_workflow2_response.py
 !/scripts/deploy_execution_control.py
 !/scripts/deploy_register_setup.py
 !/scripts/deploy_intake_diagnostic.py
@@ -77,6 +78,7 @@
 !/tests/test_register_setup.py
 !/tests/test_intake_storage.py
 !/tests/test_ai_transport.py
+!/tests/test_workflow2_response.py
 !/review-tool/
 /review-tool/*
 !/review-tool/index.html

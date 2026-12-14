@@ -6,7 +6,7 @@ canonical budget initialization, helper deployment and mail archival.
 import json
 from copy import deepcopy
 from build_register_setup import create_setup_flow, field_xml
-from build_intake_flow import create_intake_storage_flow, sp, native_security, condition
+from build_intake_flow import create_intake_storage_flow, create_intake_archive_flow, sp, native_security, condition, error
 from build_cloud_flow import connector
 from build_cloud_flow import action, SECURE
 from extract_invoice import ROOT, write_json
@@ -264,11 +264,49 @@ def create_versioned_intake_flow():
     return flow
 
 
+def create_versioned_archival_flow():
+    """Stopped candidate: retain source-version receipts and verify mail move.
+
+    Reuses existing connectors/targets. No AI, deletions or activation. Both
+    archival flags stay false; deployment/moving mail needs separate approval.
+    A move response alone is not destination proof. Failed/uncertain readback
+    never retries the move or claims that the message remained in the Inbox.
+    """
+    flow = create_versioned_intake_flow()
+    definition = flow['properties']['definition']
+    archive = create_intake_archive_flow()['properties']['definition']
+    for name in ('EnableArchival', 'ArchiveTargetVerified', 'ArchiveFolderId'):
+        definition['parameters'][name] = deepcopy(archive['parameters'][name])
+    path = lambda d: d['actions']['Enabled']['actions']['Intake_register_identity']['actions']['Intake_result']
+    result = path(definition)
+    retained = result['actions'].pop('Intake_receipt')
+    gate = deepcopy(path(archive)['actions']['Archival_authorized'])
+    gate['else']['actions']['Intake_receipt'] = retained
+    actions = gate['actions']
+    del actions['Archive_receipt']
+    actions['Read_archived_message'] = connector('shared_office365', 'HttpRequest', {
+        'Uri': "@concat('https://graph.microsoft.com/v1.0/me/messages/',uriComponent(body('Move_email')?['id']),'?$select=id,parentFolderId')",
+        'Method': 'GET', 'ContentType': 'application/json'}, 'Move_email')
+    actions['Verify_archive_destination'] = condition(
+        "@and(not(empty(body('Move_email')?['id'])),equals(body('Read_archived_message')?['id'],body('Move_email')?['id']),equals(body('Read_archived_message')?['parentFolderId'],parameters('ArchiveFolderId')))", {
+            'Archive_receipt': action('Compose', {'stage': 'email_archive',
+                'outcome': 'destination_readback_verified', 'saved_count': "@variables('Saved')",
+                'source_verification': 'sharepoint-version-continuity', 'inference_calls': 0})}, {
+            'Archive_destination_unverified': error('archive_destination_unverified', 'archive')},
+        'Read_archived_message')
+    actions['Archive_read_failed'] = error('archive_readback_failed_inspect_message_location', 'archive', 'Read_archived_message')
+    actions['Archive_read_failed']['runAfter']['Read_archived_message'] = ['Failed', 'TimedOut']
+    result['actions']['Archival_authorized'] = gate
+    native_security(definition['actions'])
+    return flow
+
+
 def main():
     folder=ROOT/'private'/'execution-control-preparation'
     folder.mkdir(parents=True,exist_ok=True)
     write_json(folder/'control-setup-stopped.private.json',create_control_setup_flow())
     write_json(folder/'versioned-intake-stopped.private.json',create_versioned_intake_flow())
+    write_json(folder/'versioned-archival-stopped.private.json',create_versioned_archival_flow())
     write_json(folder/'budget-diagnostic-stopped.private.json',create_budget_diagnostic_flow())
     write_json(folder/'budget-proof-stopped.private.json',create_budget_proof_flow())
     write_json(folder/'readiness-stopped.private.json',create_readiness_flow())

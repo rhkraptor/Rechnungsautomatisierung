@@ -164,3 +164,7 @@ No reliable human-hours log found; no estimate inferred from commit/chat/calenda
 
 Read-only helper inspection still finds no new source-receipt diagnostic run. Source verification/preflight and complete POC remain blocked; preserve selected case 2 for the manual diagnostic, do not reset budgets. No cloud writes, keys read or model calls in this check. Private economics inspection/report saved under private/implementation-20261213/.
 
+## Response handling and versioned archival - 14 December 2026
+
+Operator deferred source diagnostic again; continue independent work, no immediate rerun request. Read-only inspection still shows the previous source rejection, not named-check evidence. Added offline gross-only response interpreter and negative tests; prepared stopped versioned archival candidate preserving source receipt gates and adding post-move destination readback. Neither is deployed/native runtime proof; no cloud writes, moves, keys or inference calls. Exact gross Number conversion/native persistence and runtime integration remain missing. Five saved historical responses replayed by dropping legacy net/tax keys in memory only, originals unchanged: four field checks awaiting complete authoritative duplicate candidates, one missing invoice number. No new model evaluation or production success claimed. Private replay/candidate under private/workflow2-preparation/response-handling/.
+

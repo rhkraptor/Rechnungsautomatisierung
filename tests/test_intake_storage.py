@@ -16,7 +16,7 @@ import deploy_intake_storage as deployment
 import deploy_execution_control as execution_control
 from build_intake_flow import create_intake_storage_flow, create_intake_archive_flow
 from build_execution_control import create_control_setup_flow, create_versioned_intake_flow, create_budget_diagnostic_flow
-from build_execution_control import create_readiness_flow
+from build_execution_control import create_readiness_flow, create_versioned_archival_flow
 from build_execution_control import create_budget_proof_flow
 from build_workflow2 import create_budget_initialize_flow, create_source_preflight_flow
 from build_workflow2 import create_source_backfill_flow
@@ -36,6 +36,48 @@ def config():
 
 
 class IntakeStorageTests(unittest.TestCase):
+    def test_versioned_archival_retains_original_source_receipts_and_defaults_off(self):
+        candidate = create_versioned_archival_flow()['properties']
+        original = create_versioned_intake_flow()['properties']
+        self.assertEqual(candidate['state'], 'Stopped')
+        definition = candidate['definition']
+        for flag in ('EnableArchival', 'ArchiveTargetVerified'):
+            self.assertFalse(definition['parameters'][flag]['defaultValue'])
+        original_actions = deepcopy(original['definition']['actions'])
+        proposed_actions = deepcopy(definition['actions'])
+        root = lambda a: a['Enabled']['actions']['Intake_register_identity']['actions']['Intake_result']
+        proposed = root(proposed_actions)
+        archive = proposed['actions'].pop('Archival_authorized')
+        proposed['actions']['Intake_receipt'] = archive['else']['actions']['Intake_receipt']
+        self.assertEqual(proposed_actions, original_actions)
+        self.assertIn('source_verification', archive['else']['actions']['Intake_receipt']['inputs'])
+        self.assertIn('Each_attachment', root(original_actions)['expression'])
+        self.assertIn("length(variables('Errors')),0", root(original_actions)['expression'])
+
+    def test_archival_receipt_requires_destination_readback_and_failed_move_never_retries(self):
+        flow = create_versioned_archival_flow()['properties']['definition']
+        found = {}
+        def walk(actions, depth=1):
+            for name, value in actions.items():
+                self.assertLessEqual(depth, 8, name)
+                self.assertTrue(set(value.get('runAfter', {})).issubset(actions), name)
+                self.assertNotIn(name, found, name)
+                found[name] = value
+                if value['type'] == 'OpenApiConnection':
+                    self.assertEqual(value['inputs']['retryPolicy'], {'type': 'none'})
+                    self.assertIn('secureData', value['runtimeConfiguration'])
+                    self.assertNotIn(value['inputs']['host']['operationId'], ('AnalyzeDocumentV40', 'RefineInvoice', 'DeleteFile'))
+                walk(value.get('actions', {}), depth + 1)
+                walk(value.get('else', {}).get('actions', {}), depth + 1)
+        walk(flow['actions'])
+        self.assertEqual(found['Read_archived_message']['runAfter'], {'Move_email': ['Succeeded']})
+        self.assertEqual(found['Read_archived_message']['inputs']['parameters']['Method'], 'GET')
+        self.assertIn('parentFolderId', found['Verify_archive_destination']['expression'])
+        self.assertIn("parameters('ArchiveFolderId')", found['Verify_archive_destination']['expression'])
+        self.assertEqual(found['Archive_receipt']['inputs']['outcome'], 'destination_readback_verified')
+        self.assertEqual(found['Archive_read_failed']['runAfter'], {'Read_archived_message': ['Failed', 'TimedOut']})
+        self.assertEqual(found['Archive_failure']['runAfter'], {'Move_email': ['Failed', 'TimedOut']})
+
     def test_source_backfill_checks_exact_mail_bytes_and_only_patches_receipt(self):
         flow=create_source_backfill_flow()['properties'];found={}
         self.assertEqual(flow['state'],'Stopped')

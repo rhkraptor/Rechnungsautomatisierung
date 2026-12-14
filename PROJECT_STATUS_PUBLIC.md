@@ -1,6 +1,16 @@
 # Public project status
 
-Report version: 1.12.0
+Report version: 1.13.0
+
+## Response handling and versioned archival prepared offline
+
+Implemented a gross-only DI/GPT response interpreter using the existing source-grounding and business contracts. It rejects incomplete/refused/wrong-model responses, malformed or duplicate-key JSON, unsupported fields/values, inconsistent usage, excess completion tokens and oversized register text. It prepares narrow conditional register patches, preserves source receipts/transport metadata and blocks completion, filing and automatic approval. DUP-01 only clears after a complete caller-supplied authoritative candidate set; completed originals alone count. The Python interpreter is not running inside a native flow; source/ETag gates and native write/number conversion remain separate prerequisites.
+
+Replayed five saved historical responses with legacy net/tax keys removed in memory only, without modifying original evidence or calling a model. Four reached field checks and waited for authoritative duplicate candidates; the deliberately missing invoice number reached the existing missing-required-fields status. This is a historical gross-only projection, not a new inference run or native execution proof.
+
+Prepared a stopped, unbound archival candidate that retains the versioned intake/source receipts, defaults archival off and requires all attachments' verified save/register receipts before a move. A destination metadata read must verify the moved message and target folder before archival success is reported. Failed or uncertain move/readback never retries. No mail was moved, flow changed, source backfill claimed passed or inference budget consumed. Full POC acceptance remains open while the operator defers the source diagnostic run.
+
+All 164 offline Python tests passed, including thirteen new response/archival checks. Final public-content review found no private identifiers or credentials; private artifacts remain ignored. Native transport/schema/license/DLP and runtime behavior are not established by these offline checks.
 
 ## Independent AI transport preparation
 
