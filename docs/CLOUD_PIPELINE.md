@@ -1,4 +1,23 @@
-## Intake-only deployment verified — 13 December 2026
+## Single-case extraction pilot — 16 December 2026
+
+Keep the IT-01 message and case for the receipt diagnostic. The earlier test verified byte equality and register creation on the previous definition. No repeat email or budget initialization is needed.
+
+Run this command with the credential-free transport configuration used for registration.
+
+```powershell
+python -B scripts/build_extraction_flow.py --config private/ai-transport/prepared/transport-config.private.json
+```
+
+The output in `private/workflow2-preparation/extraction-stopped.private.json` is a manual flow for review. Both enable flags are false and no invoice is selected. The builder makes no cloud calls. The separate `prepare_stopped_binding` function checks the supplied connector metadata against the generated API, code, operation, environment and connection schema. It requires a unique connected instance of each AI service. Verify the actual DI endpoint and connection references before deployment.
+
+1. Select the original subscription explicitly for Azure metadata checks. The CLI default may refer to another project. Enter keys only in the authenticated connection forms. Skip the connector test action to avoid unreserved inference.
+2. Verify the source helper's `Source_backfill_receipt` and the subsequent read-only `Workflow2_preflight_receipt` for the same pilot case. A green run with `Original_or_source_changed` or `Receipt_pending` fails this check. Inspect the named Boolean diagnostics privately.
+3. Before any authorized live pilot, verify the disabled deployment, then pin the approved synthetic item number and stable record ID. The candidate checks the deterministic source path independently from the file ID, brackets the read with version checks and validates the PDF signature and size. Full PDF readability requires separate evidence. DI retains the first-page scope. Its inputs follow the [Microsoft connector reference](https://learn.microsoft.com/en-us/connectors/formrecognizer/).
+4. Each service needs its own conditional ledger update and exact readback. The second requires the first reservation for the same case and source. An uncertain update or failed call retains its reservation. Never reset, release or automatically retry. The GPT request contains verified DI text and no reference answers.
+5. After each call, recheck file and row versions. A changed source, stale row or failed readback requires investigation. On stable inputs, a failed service writes the existing extraction error and a fixed reason. Grounded partial values remain in `RefinedJson`. Complete values also populate the business columns. The versioned write preserves `RawJson` and its source receipt. Extraction and validation history share the commit time. This slice does not archive raw DI responses.
+6. Require the matching `Writeback_receipt_*` and independently compare the register to the PDF. Hand off to review. A checked field set still requires semantic review, authoritative DUP-01, final filing, link verification and completion. Automatic triggering, invalid-document routing, archival, report refresh and full acceptance require separate native evidence. Use the [reporting guide](POWER_BI.md) for FR-09.
+
+## Historical intake-only deployment — 13 December 2026
 
 The approved update to INV-POC-01-Email-Intake is active. Exact saved-definition/state readback and both existing co-owner grants passed. Tenant validation initially rejected excessive action nesting, then an Update item requirement for Title. Sequential guarded phases and version-checked partial SharePoint updates corrected both; the final deployment was accepted. All 123 offline tests passed.
 

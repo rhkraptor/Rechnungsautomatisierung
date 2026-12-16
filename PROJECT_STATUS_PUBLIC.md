@@ -1,6 +1,16 @@
 # Public project status
 
-Report version: 1.15.0
+Report version 1.16.0
+
+## Workflow 2 extraction and register updates prepared — 16 December 2026
+
+**Release remains on hold.** Read-only checks verified the active versioned intake definition, both tester co-owner grants on Workflow 1, the three operator helpers, and the registered connector. The Azure CLI default had changed. Explicit selection of the original project subscription verified the existing DI account, AI endpoint and GPT-5 mini deployment. No cloud configuration, credential, email, register or budget changes were made.
+
+The [manual extraction pilot](docs/CLOUD_PIPELINE.md) now connects the original source and ledger checks, per-service conditional reservations, DI analysis, source-only GPT refinement, validation and versioned register writes. The [Power BI query and measures](docs/POWER_BI.md) cover processing outcomes and eligible EUR gross invoice totals. Desktop evaluation, report creation and refresh remain open.
+
+187 Python tests, 33 browser-app tests under Node and 33 local C# cases passed. The generated response guard accepted eight checked envelopes and rejected 25 errors. Replaying all five historical synthetic responses with legacy net and tax fields omitted in memory produced four required-field passes and one missing-number result. The C# harness and simulated register readbacks matched all five. Original evidence remained unchanged. No new model calls were made.
+
+The credentialled AI connections remain absent. The latest source helper run took the unverified branch and the preflight still lacks its receipt. Keep the existing pilot case, run the diagnostic once, and inspect the named checks before proceeding. No inference-enabled flow has been deployed. Automatic triggering, duplicate handling in the tenant, reviewed final filing and link verification, archival and full acceptance remain open. The sections below preserve earlier checkpoints.
 
 ## Approved connector registration verified
 

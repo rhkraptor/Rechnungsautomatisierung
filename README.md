@@ -16,10 +16,12 @@ Power Automate is the primary workflow environment. Python will support automate
 
 ## Status
 
-DI extraction and hosted refinement have saved component evidence. The active Workflow 1 storage-proof slice passed native email intake, one synthetic PDF save and matching byte readback; both co-owner grants were verified. Full intake, the final register, archival and Workflow 2 remain incomplete. Register setup and additional intake safety gates are prepared locally; 112 Python tests pass. See [PROJECT_STATUS_PUBLIC.md](PROJECT_STATUS_PUBLIC.md) for the current evidence and [architecture](docs/ARCHITECTURE.md) for scope and test descriptions.
+The IT-01 pilot verified email intake, storage of one synthetic PDF, byte comparison and a register entry. Workflow 1 has since gained version receipts. Its current definition and both tester grants were verified on 16 December. Email archival remains off.
 
+The [Workflow 2 generator](scripts/build_extraction_flow.py) prepares a disabled, single-case pilot with source checks, separate durable reservations for DI and GPT, validated responses and conditional register updates. The refinement connector is registered. Both secure AI connections and a successful source receipt are still required. The extraction pilot has no live deployment or test release. See [current evidence](PROJECT_STATUS_PUBLIC.md), [implementation and release checks](docs/CLOUD_PIPELINE.md) and [Power BI setup](docs/POWER_BI.md).
 
-Current implementation (2026-12-08): `src/mail_intake.py` and `src/poc_contract.py` implement the tested intake/business contracts; `scripts/build_intake_flow.py` generates the stopped full-intake candidate and gross-only schema. `scripts/deploy_intake_diagnostic.py` prepares locally by default and manages only explicitly approved diagnostic changes through documented Dataverse APIs. See the [implementation guide](docs/CLOUD_PIPELINE.md). The deployed diagnostic cannot store invoices, archive messages or call DI/GPT. Gross-only final targets and completed-original DUP-01 supersede the historical experimental policy for new acceptance work.
+The [current business rules](src/poc_contract.py) require gross amount, supplier, invoice number and date. Only completed originals count for business duplicates. Historical seven-field experiments and their original reference data remain separate.
+
 ## Development setup
 
 1. Use an existing Git installation and an editor such as VS Code. PowerShell and Python 3 are the intended local tools; Azure CLI is needed only for later authorized cloud work. No runtime dependencies are defined yet.
@@ -28,7 +30,7 @@ Current implementation (2026-12-08): `src/mail_intake.py` and `src/poc_contract.
 4. Use synthetic inputs only. Keep raw responses, authentication data, resource identifiers, and detailed evidence outside public tracking.
 5. Verify permissions and licensing before testing services. Use the existing authorized university mailbox and owner storage; do not create a new site. Explain intended cloud changes before executing them.
 
-EXP-01 now provides a standard-library Python extraction runner and offline tests. See [the experiment guide](docs/EXP-01.md). Run `python -B -m unittest discover -s tests -v` for offline tests; these do not call Azure. No packages need to be installed. Cloud extraction has not yet succeeded in the agent environment.
+[EXP-01](docs/EXP-01.md) provides a standard-library Python extraction runner. Run `python -B -m unittest discover -s tests -v` for offline tests. These do not call Azure and need no additional packages.
 
 [EXP-02](docs/EXP-02.md) adds a single-attempt hosted refinement runner using saved DI text, strict structured output, source grounding checks, and separate Ground Truth evaluation. On the initial exploratory invoice, the DI baseline matched 6/7 fields and refinement matched 7/7. This does not establish general accuracy. Original extraction evidence remains unchanged, and refinement requires no additional DI call.
 

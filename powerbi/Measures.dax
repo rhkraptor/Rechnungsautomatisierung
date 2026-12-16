@@ -1,0 +1,44 @@
+Register Cases =
+COALESCE(COUNTROWS('InvoiceRegister'), 0)
+
+Completed Cases =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[StatusGroup] = "Completed"))
+
+Duplicate Cases =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[StatusGroup] = "Duplicate"))
+
+Error Cases =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[StatusGroup] = "Error"))
+
+Intermediate Cases =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[StatusGroup] = "Intermediate"))
+
+Unknown Status Cases =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[StatusGroup] = "Unknown"))
+
+Completion Share =
+DIVIDE([Completed Cases], [Register Cases])
+
+Duplicate Share =
+DIVIDE([Duplicate Cases], [Register Cases])
+
+Error Share =
+DIVIDE([Error Cases], [Register Cases])
+
+Completed Gross EUR =
+SUM('InvoiceRegister'[GrossCostEUR])
+
+Completed Cases With EUR Amount =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[GrossCostCoverage] = "Included"))
+
+Completed Cases Missing EUR Amount =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[GrossCostCoverage] = "Missing EUR amount"))
+
+Completed Cases Missing Currency =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[GrossCostCoverage] = "Missing currency"))
+
+Completed Cases Other Currency =
+CALCULATE([Register Cases], KEEPFILTERS('InvoiceRegister'[GrossCostCoverage] = "Other currency"))
+
+Completed Gross EUR Coverage =
+DIVIDE([Completed Cases With EUR Amount], [Completed Cases])

@@ -18,6 +18,11 @@
 !/docs/DATA_NORMALIZATION.md
 !/docs/FIELD_MAPPING.md
 !/docs/AI_TRANSPORT.md
+!/docs/POWER_BI.md
+!/powerbi/
+/powerbi/*
+!/powerbi/InvoiceRegister.pq
+!/powerbi/Measures.dax
 !/docs/TESTER_GUIDE.md
 !/docs/SESSION_HANDOFF.md
 !/docs/CLOUD_PIPELINE.md
@@ -36,6 +41,8 @@
 !/scripts/build_register_setup.py
 !/scripts/build_execution_control.py
 !/scripts/build_workflow2.py
+!/scripts/build_extraction_flow.py
+!/scripts/build_register_writeback.py
 !/scripts/build_ai_transport.py
 !/scripts/interpret_workflow2_response.py
 !/scripts/deploy_execution_control.py
@@ -79,6 +86,10 @@
 !/tests/test_intake_storage.py
 !/tests/test_ai_transport.py
 !/tests/test_workflow2_response.py
+!/tests/test_extraction_flow.py
+!/tests/test_extraction_expressions.py
+!/tests/test_register_writeback.py
+!/tests/test_reporting.py
 !/tests/check_connector_runtime.py
 !/tests/connector_runtime_harness.cs
 !/review-tool/
