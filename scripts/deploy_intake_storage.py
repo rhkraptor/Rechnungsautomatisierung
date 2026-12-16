@@ -79,6 +79,24 @@ def prepare_intake(config, *, enabled=False, source_version=False):
             'schemaVersion':'1.0.0.0'}
 
 
+def previous_size_definition(candidate):
+    """Recognize the prior intake for migration only. Never deploy this variant."""
+    previous=deepcopy(candidate)
+    node=previous['properties']['definition']
+    for name in ('Enabled','Intake_register_identity','Each_attachment','Try_save',
+                 'Save_receipt_if_verified','Receipt_identity'):
+        node=node['actions'][name]
+    node['expression']=(
+        "@and(greater(variables('CurrentRow'),0),not(empty(body('File_metadata')?['Id'])),"
+        "lessOrEquals(length(coalesce(body('File_metadata')?['Id'],'')),255),"
+        "not(empty(body('File_metadata')?['ETag'])),"
+        "equals(body('File_metadata')?['Id'],body('Read_source_version_before')?['Id']),"
+        "equals(body('File_metadata')?['ETag'],body('Read_source_version_before')?['ETag']),"
+        "equals(body('File_metadata')?['Size'],body('Get_attachment')?['size']),"
+        "equals(body('Read_source_version_before')?['Size'],body('Get_attachment')?['size']))")
+    return previous
+
+
 def apply_existing(client,config,path,backup_path,candidate,*,source_version=False):
     old=prepare(config,storage_probe=True)
     old['properties']['definition']['parameters']['EnableIntake']['defaultValue']=True
@@ -87,7 +105,7 @@ def apply_existing(client,config,path,backup_path,candidate,*,source_version=Fal
     if source_version:
         if candidate!=prepare_intake(config,enabled=True,source_version=True):
             raise Blocked('unexpected_source_version_candidate')
-        accepted=(prepare_intake(config,enabled=True),candidate)
+        accepted=(prepare_intake(config,enabled=True),previous_size_definition(candidate),candidate)
     if current['name']!=NAME or json.loads(current['clientdata']) not in accepted:
         raise Blocked('unexpected_intake_definition_inspect_before_update')
     access_path='/RetrieveSharedPrincipalsAndAccess(Target=@p1)?@p1='+quote(json.dumps({'@odata.id':path.lstrip('/')}),safe='')
@@ -139,7 +157,7 @@ def main():
             identifier=str(uuid.UUID(state['workflowid']))
             client=Dataverse(config)
             actual=apply_existing(client,config,'/workflows('+identifier+')',
-                                  folder/('before-versioned-intake.private.json' if args.source_version else 'before-full-intake.private.json'),
+                                  folder/('before-decoded-size-intake.private.json' if args.source_version else 'before-full-intake.private.json'),
                                   candidate,source_version=args.source_version)
             write_json(folder/(prefix+'-readback.private.json'),actual)
             report.update(status='activated_readback_verified',coowner_grants_verified=len(config['testers']),

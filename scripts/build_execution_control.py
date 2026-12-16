@@ -222,6 +222,29 @@ def create_readiness_flow():
             'source':'Embedded'} for key in ('shared_sharepointonline','shared_office365')}}}
 
 
+def decoded_byte_count(encoded):
+    """WDL byte count for native Base64 content, including its padding."""
+    return (f"sub(div(mul(length({encoded}),3),4),"
+            f"if(endsWith({encoded},'=='),2,if(endsWith({encoded},'='),1,0)))")
+
+
+def source_size_checks(read, before, after):
+    """Check both SharePoint snapshots against the bytes verified with Outlook.
+
+    The Outlook size field has its own bounds check. It is not proof of the
+    decoded PDF length. Keep the receipt size numeric and bound to the file.
+    """
+    encoded = f"coalesce(body('{read}')?['$content'],'')"
+    size = decoded_byte_count(encoded)
+    return {
+        'base64_length': f"equals(mod(length({encoded}),4),0)",
+        'pdf_signature': f"startsWith({encoded},'JVBERi0')",
+        'decoded_limit': f"and(greater({size},0),lessOrEquals({size},20000000))",
+        'before_size': f"equals(body('{before}')?['Size'],{size})",
+        'after_size': f"equals(body('{after}')?['Size'],{size})",
+    }
+
+
 def create_versioned_intake_flow():
     """Unbound alternative to SHA calculation; requires source-method approval.
 
@@ -242,7 +265,12 @@ def create_versioned_intake_flow():
         'dataset':"@parameters('SourceSiteUrl')",'path':path},'Resolve_probe')
     steps['Read_back']['runAfter']={'Read_source_version_before':['Succeeded']}
     gate=found['Receipt_identity']
-    gate['expression']="@and("+gate['expression'][5:-1]+",not(empty(body('File_metadata')?['ETag'])),equals(body('File_metadata')?['Id'],body('Read_source_version_before')?['Id']),equals(body('File_metadata')?['ETag'],body('Read_source_version_before')?['ETag']),equals(body('File_metadata')?['Size'],body('Get_attachment')?['size']),equals(body('Read_source_version_before')?['Size'],body('Get_attachment')?['size']))"
+    sizes=source_size_checks('Read_back','Read_source_version_before','File_metadata')
+    gate['expression']=("@and("+gate['expression'][5:-1]+",not(empty(body('File_metadata')?['ETag'])),"
+        "not(equals(body('File_metadata')?['ETag'],'*')),"
+        "equals(body('File_metadata')?['Id'],body('Read_source_version_before')?['Id']),"
+        "equals(body('File_metadata')?['ETag'],body('Read_source_version_before')?['ETag']),"
+        +','.join(sizes.values())+")")
     receipt={'version':1,'record_id':"@variables('CurrentCase')",
              'file_id':"@body('File_metadata')?['Id']",'etag':"@body('File_metadata')?['ETag']",
              'size':"@body('File_metadata')?['Size']",'original_bytes_matched':True}

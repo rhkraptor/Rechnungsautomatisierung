@@ -1,6 +1,6 @@
 """Prepare native Workflow 2 gates; no cloud requests, inference or resets."""
 import json
-from build_execution_control import native_budget_actions
+from build_execution_control import native_budget_actions, decoded_byte_count, source_size_checks
 from build_intake_flow import condition, sp, native_security
 from build_cloud_flow import action, connector, SECURE
 from extract_invoice import ROOT, write_json
@@ -91,7 +91,7 @@ def create_source_preflight_flow():
             'file_id':{'type':'string','minLength':1},'etag':{'type':'string','minLength':1},
             'size':{'type':'integer','minimum':1,'maximum':20000000},'original_bytes_matched':{'enum':[True]}}}
     encoded="body('Read_source_bytes')?['$content']"
-    decoded_size="sub(div(mul(length("+encoded+"),3),4),if(endsWith("+encoded+",'=='),2,if(endsWith("+encoded+",'='),1,0)))"
+    decoded_size=decoded_byte_count(encoded)
     budget={
         'Read_control':control_http(CONTROL+'?$select=Id,Title,BaseTemplate'),
         'Find_canonical_budget':canonical_lookup('Read_control'),
@@ -168,11 +168,9 @@ def create_source_backfill_flow():
             'attachmentId':"@body('Read_case')?['TransportAttachmentId']"}),
         'Read_source_before':file('GetFileMetadata','Get_original_attachment'),
         'Read_source_bytes':file('GetFileContent','Read_source_before'),
-        'Read_source_after':file('GetFileMetadata','Read_source_bytes'),
-        'Original_and_source_verified':condition("@and(not(empty(body('Get_original_attachment')?['contentBytes'])),equals(body('Get_original_attachment')?['isInline'],false),endsWith(toLower(body('Get_original_attachment')?['name']),'.pdf'),equals(body('Read_source_bytes')?['$content'],body('Get_original_attachment')?['contentBytes']),equals(body('Read_source_before')?['Id'],body('Read_case')?['SourceFileId']),equals(body('Read_source_after')?['Id'],body('Read_case')?['SourceFileId']),not(empty(body('Read_source_before')?['ETag'])),not(equals(body('Read_source_before')?['ETag'],'*')),equals(body('Read_source_before')?['ETag'],body('Read_source_after')?['ETag']),greater(body('Get_original_attachment')?['size'],0),lessOrEquals(body('Get_original_attachment')?['size'],20000000),equals(body('Read_source_before')?['Size'],body('Get_original_attachment')?['size']),equals(body('Read_source_after')?['Size'],body('Get_original_attachment')?['size']),not(empty("+etag+")),not(equals("+etag+",'*')))",write,{
-            'Original_or_source_changed':action('Compose',{'outcome':'original_or_source_unverified','inference_calls':0})},'Read_source_after')}
+        'Read_source_after':file('GetFileMetadata','Read_source_bytes')}
     # Expose only pass/fail action names, never attachment bytes or metadata
-    # values. These checks do not relax or replace the original write gate.
+    # values. Use the same predicates for diagnostics and the write gate.
     checks={
         'attachment_bytes':"not(empty(body('Get_original_attachment')?['contentBytes']))",
         'not_inline':"equals(body('Get_original_attachment')?['isInline'],false)",
@@ -185,16 +183,15 @@ def create_source_backfill_flow():
         'version_stable':"equals(body('Read_source_before')?['ETag'],body('Read_source_after')?['ETag'])",
         'size_positive':"greater(body('Get_original_attachment')?['size'],0)",
         'size_limit':"lessOrEquals(body('Get_original_attachment')?['size'],20000000)",
-        'before_size':"equals(body('Read_source_before')?['Size'],body('Get_original_attachment')?['size'])",
-        'after_size':"equals(body('Read_source_after')?['Size'],body('Get_original_attachment')?['size'])",
+        **source_size_checks('Read_source_bytes','Read_source_before','Read_source_after'),
         'case_version_present':'not(empty('+etag+'))',
         'case_version_specific':'not(equals('+etag+",'*'))"}
-    assert original['Original_and_source_verified']['expression']=='@and('+','.join(checks.values())+')'
+    original['Original_and_source_verified']=condition('@and('+','.join(checks.values())+')',write,{
+        'Original_or_source_changed':action('Compose',{'outcome':'original_or_source_unverified','inference_calls':0})},'Source_checks')
     diagnostic={name:condition('@'+expr,{
         'Check_'+name+'_passed':action('Compose',True)},{
         'Check_'+name+'_failed':action('Compose',False)}) for name,expr in checks.items()}
     original['Source_checks']={'type':'Scope','actions':diagnostic,'runAfter':{'Read_source_after':['Succeeded']}}
-    original['Original_and_source_verified']['runAfter']={'Source_checks':['Succeeded']}
     uri="@concat('https://graph.microsoft.com/v1.0/me/messages?$select=id,internetMessageId,from,subject&$top=2&$filter=',uriComponent(concat('internetMessageId eq ',decodeUriComponent('%27'),replace(body('Read_case')?['TransportMessageId'],decodeUriComponent('%27'),concat(decodeUriComponent('%27'),decodeUriComponent('%27'))),decodeUriComponent('%27'))))"
     lookup={'Find_original_message':connector('shared_office365','HttpRequest',{'Uri':uri,'Method':'GET','ContentType':'application/json'}),
         'Unique_original_message':condition("@equals(length(body('Find_original_message')?['value']),1)",{

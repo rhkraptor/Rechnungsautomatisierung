@@ -199,6 +199,24 @@ class IntakeStorageTests(unittest.TestCase):
             deployment.apply_existing(client,self.config,'/workflows(synthetic)',self.folder/'other.json',
                                       {},source_version=True)
 
+    def test_decoded_size_upgrade_preserves_prior_definition_and_rejects_drift(self):
+        client=self.client()
+        candidate=deployment.prepare_intake(self.config,enabled=True,source_version=True)
+        previous=deployment.previous_size_definition(candidate)
+        self.assertNotEqual(candidate,previous)
+        backup=self.folder/'receipt-backup.json'
+        drift=deployment.previous_size_definition(candidate)
+        drift['properties']['definition']['parameters']['TestSender']['defaultValue']='changed'
+        client.current['clientdata']=json.dumps(drift)
+        with self.assertRaisesRegex(Blocked,'unexpected_intake_definition'):
+            deployment.apply_existing(client,self.config,'/workflows(synthetic)',backup,candidate,source_version=True)
+        self.assertFalse(backup.exists())
+        client.current['clientdata']=json.dumps(previous)
+        result=deployment.apply_existing(client,self.config,'/workflows(synthetic)',backup,candidate,source_version=True)
+        self.assertEqual(json.loads(json.loads(backup.read_text())['workflow']['clientdata']),previous)
+        self.assertEqual(json.loads(result['workflow']['clientdata']),candidate)
+        self.assertEqual(result['shared_access'],client.access)
+
     def test_budget_proof_is_one_time_diagnostic_with_expected_412_and_no_live_seed(self):
         flow=create_budget_proof_flow()['properties']
         self.assertEqual(flow['state'],'Stopped')

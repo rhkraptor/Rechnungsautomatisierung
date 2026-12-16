@@ -1,4 +1,5 @@
 """Structural and synthetic checks of the generated native candidate, offline."""
+from base64 import b64encode
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -12,6 +13,8 @@ from build_extraction_flow import create_extraction_flow, prepare_stopped_bindin
 from build_ai_transport import prepare
 from extract_invoice import Blocked
 from build_cloud_flow import SECURE
+from build_execution_control import create_versioned_intake_flow
+from build_workflow2 import create_source_backfill_flow
 from test_extraction_expressions import execute_guard, checked_response
 
 
@@ -41,6 +44,45 @@ class ExtractionTests(unittest.TestCase):
         self.flow = create_extraction_flow(CONFIG)['properties']
         self.definition = self.flow['definition']
         self.steps = {n: step for n, step, _, _ in walk(self.definition['actions'])}
+
+    def test_receipt_size_uses_decoded_pdf_in_both_flows(self):
+        arithmetic = dict(sub=lambda a,b: a-b, mul=lambda a,b: a*b, div=lambda a,b: a//b,
+                          mod=lambda a,b: a%b, toLower=str.lower, variables=lambda _: 2)
+        for build, gate, read, before, after in (
+                (create_source_backfill_flow, 'Original_and_source_verified', 'Read_source_bytes',
+                 'Read_source_before', 'Read_source_after'),
+                (create_versioned_intake_flow, 'Receipt_identity', 'Read_back',
+                 'Read_source_version_before', 'File_metadata')):
+            actions = build()['properties']['definition']['actions']
+            steps = {n: step for n, step, _, _ in walk(actions)}
+            expr = steps[gate]['expression']
+            outputs = {'Read_case': {'headers': {'ETag': '"4"'}}}
+            def valid(data):
+                if 'Verify_bytes' in steps and not evaluate(steps['Verify_bytes']['expression'], data, outputs):
+                    return False
+                return evaluate(expr, data, outputs, **arithmetic)
+            for padding in range(3):
+                pdf = b'%PDF-1.7\n' + b'x' * padding
+                encoded = b64encode(pdf).decode('ascii')
+                meta = {'Id': 'file', 'ETag': 'v1', 'Size': len(pdf)}
+                attachment = {'name': 'T01.pdf', 'contentBytes': encoded, 'isInline': False,
+                              'size': len(pdf) + 99}
+                data = {read: {'$content': encoded}, before: meta, after: meta,
+                        'Read_case': {'SourceFileId': 'file'}, 'Get_attachment': attachment,
+                        'Get_original_attachment': attachment}
+                self.assertTrue(valid(data), (gate, padding))
+                for which in (before, after):
+                    for bad in (None, 0, len(pdf)+1, attachment['size']):
+                        self.assertFalse(valid({**data, which: {**meta, 'Size': bad}}))
+                self.assertFalse(valid({**data, after: {**meta, 'ETag': 'v2'}}))
+                self.assertFalse(valid({**data, after: {**meta, 'Id': 'other'}}))
+                other = b64encode(pdf.replace(b'1.7', b'1.6')).decode('ascii')
+                self.assertFalse(valid({**data, read: {'$content': other}}))
+                if 'Source_checks' in steps:
+                    for name, check in steps['Source_checks']['actions'].items():
+                        self.assertIn(check['expression'][1:], expr, name)
+                    for bad in (0, 20000001):
+                        self.assertFalse(valid({**data, 'Get_original_attachment': {**attachment, 'size': bad}}))
 
     def test_graph_is_closed_and_stopped(self):
         self.assertEqual(self.flow['state'], 'Stopped')
