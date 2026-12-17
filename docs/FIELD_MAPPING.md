@@ -20,7 +20,7 @@ Net amount and tax are not separate target fields in current POC policy 1.0. His
 
 | Technical column | Proposed German label | Meaning |
 | --- | --- | --- |
-| ID | Listeneintrags-ID | Built-in numeric row identifier used by the manual source/preflight helpers. |
+| ID | Listeneintrags-ID | Built-in numeric row identifier used by the automatic handoff and manual helpers. |
 | Title | Titel | Existing case display title; not the supplier name. |
 | RecordId | Vorgangs-ID | Stable case identifier; distinct from numeric ID and invoice number. |
 | OriginalRecordId | Originalvorgangs-ID | Link to an original completed case under DUP-01, when a duplicate is identified. |
@@ -37,14 +37,14 @@ Net amount and tax are not separate target fields in current POC policy 1.0. His
 | DocumentUrl | Dokumentlink | Final document reference; intake SourcePath alone does not establish final filing. |
 | ErrorReason | Fehlergrund | Detail associated with an existing stage error; no new general technical-error business status. |
 | StatusHistory | Statusverlauf | Traceability of status changes. |
-| RawJson | Rohdaten und Quellenbeleg | JSON container; sourceReceipt stores the proposed version-bound original-byte comparison receipt and must be preserved when adding DI results. |
+| RawJson | Rohdaten und Quellenbeleg | The sourceReceipt object records the verified byte comparison, file identity, size and version. The extraction worker preserves this receipt. |
 | RefinedJson | Nachbearbeitete Extraktionsdaten | Structured refinement output; model output still needs source grounding and validation. |
 
 ## Byte comparison, digest and version receipt
 
 The successful historical intake test compared original attachment bytes with stored PDF bytes. Verify_bytes did not calculate SHA-256, so an empty SourceSHA256 is expected for that test and does not invalidate its measured byte equality. Do not describe the test as a cryptographic-hash check.
 
-The newer native source method additionally requires file identity, matching metadata versions and sizes around the read. Its receipt belongs in RawJson.sourceReceipt, not SourceSHA256. At this checkpoint, selected-case backfill and preflight remain blocked by a source verification condition; a completed version receipt is not yet proven. The digest-based offline path remains available separately.
+The native source check requires matching file identities, versions and sizes before and after the read. The IT-01 backfill saved and verified the version receipt on 17 December 2026. The manual extraction pilot passed preflight and wrote the checked values to the register. A fresh automatic T05 handoff still needs separate evidence. SourceSHA256 remains optional. The digest-based offline path remains available separately.
 
 ## Storage terminology and acceptance
 

@@ -43,6 +43,7 @@
 !/scripts/build_workflow2.py
 !/scripts/build_extraction_flow.py
 !/scripts/build_automatic_extraction.py
+!/scripts/check_handoff_evidence.py
 !/scripts/build_register_writeback.py
 !/scripts/build_ai_transport.py
 !/scripts/interpret_workflow2_response.py
@@ -89,6 +90,7 @@
 !/tests/test_workflow2_response.py
 !/tests/test_extraction_flow.py
 !/tests/test_automatic_extraction.py
+!/tests/test_handoff_evidence.py
 !/tests/test_extraction_expressions.py
 !/tests/test_register_writeback.py
 !/tests/test_reporting.py
