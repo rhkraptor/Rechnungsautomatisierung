@@ -93,14 +93,18 @@ def apply_helper(client,config,path,document,name,*,previous=None):
     identifier=path.removeprefix('/workflows(').removesuffix(')')
     rows=client.call('GET','/workflows?$select=name,statecode,clientdata&$filter=workflowid eq '+identifier)['value']
     if not rows:
+        if previous is not None:
+            raise Blocked('repair_target_missing')
         client.call('POST','/workflows',{'workflowid':identifier,'name':name,'category':5,'type':1,
             'primaryentity':'none','statecode':0,'description':'Approved manual execution-control helper; no inference or mail moves.',
             'clientdata':json.dumps(document)})
     elif len(rows)!=1 or rows[0]['name']!=name:
         raise Blocked('unexpected_helper_definition_inspect_before_update')
     elif json.loads(rows[0]['clientdata'])!=document:
-        if previous is None or rows[0]['statecode']!=0 or json.loads(rows[0]['clientdata'])!=previous:
+        if previous is None or json.loads(rows[0]['clientdata'])!=previous:
             raise Blocked('unexpected_helper_definition_inspect_before_update')
+        if rows[0]['statecode']!=0:
+            raise Blocked('known_helper_must_be_stopped_before_repair')
         client.call('PATCH',path,{'clientdata':json.dumps(document)})
     actual=client.call('GET',path+'?$select=name,statecode,clientdata')
     if actual['name']!=name or json.loads(actual['clientdata'])!=document:
@@ -118,7 +122,7 @@ def main():
     parser.add_argument('--purpose',required=True,choices=BUILDERS)
     parser.add_argument('--apply-approved',action='store_true')
     parser.add_argument('--previous-candidate',type=Path,
-                        help='Exact private rejected definition, only for repairing the same stopped helper.')
+                        help='Exact prior definition. Back up and stop the verified helper before applying a repair.')
     args=parser.parse_args()
     path=args.config.resolve()
     if not path.is_relative_to((ROOT/'private').resolve()):raise Blocked('private_configuration_required')

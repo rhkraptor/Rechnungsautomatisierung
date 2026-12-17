@@ -263,6 +263,9 @@ class IntakeStorageTests(unittest.TestCase):
                 else:self.current.update(payload)
                 return {}
         client=Client();path='/workflows('+str(uuid.uuid4())+')'
+        with self.assertRaisesRegex(Blocked,'repair_target_missing'):
+            execution_control.apply_helper(client,self.config,path,document,name,previous={})
+        self.assertEqual(client.writes,[])
         actual=execution_control.apply_helper(client,self.config,path,document,name)
         self.assertEqual(actual['statecode'],1)
         self.assertEqual(client.writes,['POST','PATCH'])
@@ -277,8 +280,10 @@ class IntakeStorageTests(unittest.TestCase):
         self.assertEqual(client.writes,['POST','PATCH','PATCH','PATCH'])
         self.assertEqual(json.loads(client.current['clientdata']),document)
         client.current['clientdata']='{}'
-        with self.assertRaisesRegex(Blocked,'unexpected_helper_definition'):
+        with self.assertRaisesRegex(Blocked,'known_helper_must_be_stopped_before_repair'):
             execution_control.apply_helper(client,self.config,path,document,name,previous={})
+        with self.assertRaisesRegex(Blocked,'unexpected_helper_definition'):
+            execution_control.apply_helper(client,self.config,path,document,name,previous={'different':True})
         self.assertEqual(client.writes,['POST','PATCH','PATCH','PATCH'])
 
     def test_control_preparation_has_no_auth_and_binds_only_existing_references(self):
